@@ -4,7 +4,7 @@ Modèle inspiré de la classe cClient du projet WLangage source.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Optional
 
 from bson import ObjectId
@@ -157,8 +157,8 @@ async def create_client(request: Request, body: ClientCreate):
             raise HTTPException(status_code=409, detail="Un client avec cet email existe déjà")
 
     doc = body.model_dump()
-    doc["created_at"] = datetime.utcnow()
-    doc["updated_at"] = datetime.utcnow()
+    doc["created_at"] = datetime.now(UTC)
+    doc["updated_at"] = datetime.now(UTC)
     doc["solde"] = 0.0
     result = await db.clients.insert_one(doc)
     created = await db.clients.find_one({"_id": result.inserted_id})
@@ -180,7 +180,7 @@ async def update_client(request: Request, client_id: str, body: ClientUpdate):
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     if not updates:
         raise HTTPException(status_code=400, detail="Aucune donnée à mettre à jour")
-    updates["updated_at"] = datetime.utcnow()
+    updates["updated_at"] = datetime.now(UTC)
     result = await db.clients.update_one({"_id": _oid(client_id)}, {"$set": updates})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Client introuvable")

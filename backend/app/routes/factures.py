@@ -78,7 +78,7 @@ class FactureUpdate(BaseModel):
 # ---------------------------------------------------------------------------
 
 async def _next_numero(db) -> str:
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     prefix = f"FAC-{now.strftime('%Y%m')}-"
     result = await db.factures.find_one(
         {"numero": {"$regex": f"^{prefix}"}},
@@ -196,8 +196,8 @@ async def create_facture(request: Request, body: FactureCreate):
         "societe_siret": body.societe_siret,
         "societe_tva": body.societe_tva,
         "note": body.note,
-        "created_at": datetime.utcnow(),
-        "updated_at": datetime.utcnow(),
+        "created_at": datetime.now(UTC),
+        "updated_at": datetime.now(UTC),
     }
 
     result = await db.factures.insert_one(doc)
@@ -205,7 +205,7 @@ async def create_facture(request: Request, body: FactureCreate):
     # Passer la commande en "facturee"
     await db.commandes.update_one(
         {"_id": _oid(body.commande_id)},
-        {"$set": {"statut": "facturee", "updated_at": datetime.utcnow()}},
+        {"$set": {"statut": "facturee", "updated_at": datetime.now(UTC)}},
     )
 
     created = await db.factures.find_one({"_id": result.inserted_id})
@@ -303,7 +303,7 @@ async def enregistrer_paiement(request: Request, facture_id: str, body: Paiement
                 "date_paiement": body.date_paiement.isoformat() if body.date_paiement else None,
                 "mode_paiement": body.mode_paiement or doc.get("mode_paiement", ""),
                 "statut": nouveau_statut,
-                "updated_at": datetime.utcnow(),
+                "updated_at": datetime.now(UTC),
             }
         },
     )
@@ -321,7 +321,7 @@ async def update_facture(request: Request, facture_id: str, body: FactureUpdate)
         raise HTTPException(status_code=400, detail="Statut invalide")
     if "date_echeance" in updates:
         updates["date_echeance"] = updates["date_echeance"].isoformat()
-    updates["updated_at"] = datetime.utcnow()
+    updates["updated_at"] = datetime.now(UTC)
     result = await db.factures.update_one({"_id": _oid(facture_id)}, {"$set": updates})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Facture introuvable")
@@ -340,12 +340,12 @@ async def annuler_facture(request: Request, facture_id: str):
     # Annulation logique + remise commande en confirmée
     await db.factures.update_one(
         {"_id": _oid(facture_id)},
-        {"$set": {"statut": "annulee", "updated_at": datetime.utcnow()}},
+        {"$set": {"statut": "annulee", "updated_at": datetime.now(UTC)}},
     )
     if doc.get("commande_id"):
         await db.commandes.update_one(
             {"_id": _oid(doc["commande_id"])},
-            {"$set": {"statut": "confirmee", "updated_at": datetime.utcnow()}},
+            {"$set": {"statut": "confirmee", "updated_at": datetime.now(UTC)}},
         )
 
 

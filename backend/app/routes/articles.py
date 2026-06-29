@@ -4,7 +4,7 @@ Inspiré de cArticle, cFamilleArticle, cConditionnement du source WLangage.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Optional, List
 
 from bson import ObjectId
@@ -102,7 +102,7 @@ async def create_famille(request: Request, body: FamilleCreate):
         raise HTTPException(status_code=409, detail="Code famille déjà utilisé")
     doc = body.model_dump()
     doc["code"] = doc["code"].upper()
-    doc["created_at"] = datetime.utcnow()
+    doc["created_at"] = datetime.now(UTC)
     result = await db.familles_articles.insert_one(doc)
     created = await db.familles_articles.find_one({"_id": result.inserted_id})
     return _serialize(created)
@@ -178,8 +178,8 @@ async def create_article(request: Request, body: ArticleCreate):
     doc["code"] = doc["code"].upper()
     # Calculer prix TTC
     doc["prix_vente_ttc"] = round(doc["prix_vente_ht"] * (1 + doc["taux_tva"] / 100), 4)
-    doc["created_at"] = datetime.utcnow()
-    doc["updated_at"] = datetime.utcnow()
+    doc["created_at"] = datetime.now(UTC)
+    doc["updated_at"] = datetime.now(UTC)
     result = await db.articles.insert_one(doc)
     created = await db.articles.find_one({"_id": result.inserted_id})
     return _serialize(created)
@@ -238,7 +238,7 @@ async def update_article(request: Request, article_id: str, body: ArticleUpdate)
     ht = updates.get("prix_vente_ht", current.get("prix_vente_ht", 0))
     tva = updates.get("taux_tva", current.get("taux_tva", 20))
     updates["prix_vente_ttc"] = round(ht * (1 + tva / 100), 4)
-    updates["updated_at"] = datetime.utcnow()
+    updates["updated_at"] = datetime.now(UTC)
     await db.articles.update_one({"_id": _oid(article_id)}, {"$set": updates})
     doc = await db.articles.find_one({"_id": _oid(article_id)})
     return _serialize(doc)

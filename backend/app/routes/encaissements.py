@@ -1,4 +1,4 @@
-from datetime import datetime, date
+from datetime import UTC, date, datetime
 from typing import List
 from bson import ObjectId
 from fastapi import APIRouter, HTTPException, Request, Query
@@ -22,7 +22,7 @@ def _ser(doc: dict) -> dict:
 
 
 async def _next_reference(db) -> str:
-    now    = datetime.utcnow()
+    now    = datetime.now(UTC)
     prefix = f"ENC-{now.strftime('%Y%m')}-"
     last   = await db.encaissements.find_one(
         {"reference": {"$regex": f"^{prefix}"}},
@@ -208,7 +208,7 @@ async def create_encaissement(request: Request, body: EncaissementIn):
     doc["reference"]     = ref
     doc["montant"]       = round(montant_total, 2)
     doc["affectations"]  = [a.model_dump() for a in affectations_valides]
-    doc["created_at"]    = datetime.utcnow().isoformat()
+    doc["created_at"]    = datetime.now(UTC).isoformat()
 
     res = await db.encaissements.insert_one(doc)
 
@@ -223,7 +223,7 @@ async def create_encaissement(request: Request, body: EncaissementIn):
 
         update: dict = {
             "montant_paye": round(nouveau_paye, 2),
-            "updated_at":   datetime.utcnow().isoformat(),
+            "updated_at":   datetime.now(UTC).isoformat(),
         }
 
         if nouveau_paye >= total_ttc - 0.01:   # tolérance arrondi 1 centime
@@ -261,7 +261,7 @@ async def delete_encaissement(request: Request, id: str):
 
         update: dict = {
             "montant_paye": round(nouveau_paye, 2),
-            "updated_at":   datetime.utcnow().isoformat(),
+            "updated_at":   datetime.now(UTC).isoformat(),
         }
         if nouveau_paye <= 0.01:
             update["statut"]        = "emise"

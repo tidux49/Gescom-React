@@ -5,7 +5,7 @@ Inspiré de FEN_NIVEAU_RELANCE + FEN_EDITION_IMPAYES du source WLangage.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Optional, List
 
 from bson import ObjectId
@@ -98,7 +98,7 @@ async def save_niveaux(request: Request, body: NiveauxConfig):
     for i in range(1, len(sorted_niveaux)):
         if sorted_niveaux[i].delai_jours <= sorted_niveaux[i-1].delai_jours:
             raise HTTPException(status_code=400, detail="Les délais doivent être croissants (N1 < N2 < N3)")
-    data = {"niveaux": [n.model_dump() for n in body.niveaux], "updated_at": datetime.utcnow()}
+    data = {"niveaux": [n.model_dump() for n in body.niveaux], "updated_at": datetime.now(UTC)}
     await db.relances_config.update_one({"_id": "niveaux"}, {"$set": data}, upsert=True)
     return data
 
@@ -190,8 +190,8 @@ async def enregistrer_relance(request: Request, facture_id: str, body: EnvoiRela
         "niveau": body.niveau,
         "moyen": body.moyen,
         "notes": body.notes,
-        "date_relance": datetime.utcnow().isoformat(),
-        "created_at": datetime.utcnow(),
+        "date_relance": datetime.now(UTC).isoformat(),
+        "created_at": datetime.now(UTC),
     }
     result = await db.historique_relances.insert_one(doc)
     created = await db.historique_relances.find_one({"_id": result.inserted_id})

@@ -1,5 +1,5 @@
 from contextlib import suppress
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import List, Optional
 
 from bson import ObjectId
@@ -40,7 +40,7 @@ async def create_tva(request: Request, body: TauxTVAIn):
     if await db.taux_tva.find_one({"code": body.code}):
         raise HTTPException(409, f"Code TVA '{body.code}' déjà utilisé")
     doc = body.model_dump()
-    doc["created_at"] = datetime.utcnow().isoformat()
+    doc["created_at"] = datetime.now(UTC).isoformat()
     res = await db.taux_tva.insert_one(doc)
     doc["id"] = str(res.inserted_id)
     doc.pop("_id", None)
@@ -94,7 +94,7 @@ async def create_mode(request: Request, body: ModeReglementIn):
     if await db.modes_reglement.find_one({"code": body.code}):
         raise HTTPException(409, f"Code '{body.code}' déjà utilisé")
     doc = body.model_dump()
-    doc["created_at"] = datetime.utcnow().isoformat()
+    doc["created_at"] = datetime.now(UTC).isoformat()
     res = await db.modes_reglement.insert_one(doc)
     doc["id"] = str(res.inserted_id)
     doc.pop("_id", None)
@@ -147,7 +147,7 @@ async def create_transporteur(request: Request, body: TransporteurIn):
     if await db.transporteurs.find_one({"code": body.code}):
         raise HTTPException(409, f"Code '{body.code}' déjà utilisé")
     doc = body.model_dump()
-    doc["created_at"] = datetime.utcnow().isoformat()
+    doc["created_at"] = datetime.now(UTC).isoformat()
     res = await db.transporteurs.insert_one(doc)
     doc["id"] = str(res.inserted_id)
     doc.pop("_id", None)

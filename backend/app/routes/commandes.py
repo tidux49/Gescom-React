@@ -4,7 +4,7 @@ Inspiré de cCommande / cEntetecommande / cLgCommande du source WLangage.
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Optional
 
 from bson import ObjectId
@@ -100,7 +100,7 @@ def _calcule_totaux(lignes: list[dict]) -> dict:
 
 async def _next_reference(db) -> str:
     """Génère une référence CMD-YYYYMM-XXXX."""
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     prefix = f"CMD-{now.strftime('%Y%m')}-"
     result = await db.commandes.find_one(
         {"reference": {"$regex": f"^{prefix}"}},
@@ -162,8 +162,8 @@ async def create_commande(request: Request, body: CommandeCreate):
     doc["lignes"] = lignes
     doc.update(totaux)
     doc["reference"] = await _next_reference(db)
-    doc["created_at"] = datetime.utcnow()
-    doc["updated_at"] = datetime.utcnow()
+    doc["created_at"] = datetime.now(UTC)
+    doc["updated_at"] = datetime.now(UTC)
 
     result = await db.commandes.insert_one(doc)
     created = await db.commandes.find_one({"_id": result.inserted_id})
@@ -253,7 +253,7 @@ async def update_commande(request: Request, commande_id: str, body: CommandeUpda
         updates["lignes"] = lignes
         updates.update(totaux)
 
-    updates["updated_at"] = datetime.utcnow()
+    updates["updated_at"] = datetime.now(UTC)
     result = await db.commandes.update_one({"_id": _oid(commande_id)}, {"$set": updates})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Commande introuvable")

@@ -8,7 +8,7 @@ Les mouvements (entrée/sortie/inventaire/ajustement/retour) sont tracés.
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Optional
 
 from bson import ObjectId
@@ -234,7 +234,7 @@ async def ajustement_stock(request: Request, body: AjustementStock):
         "origine_id": "",
         "origine_reference": "",
         "note": body.note,
-        "created_at": datetime.utcnow(),
+        "created_at": datetime.now(UTC),
     }
     result = await db.mouvements_stock.insert_one(mouvement)
     mouvement["id"] = str(result.inserted_id)
@@ -282,7 +282,7 @@ async def inventaire_global(request: Request, body: InventaireEntree):
             "origine_id": "",
             "origine_reference": f"Inventaire du {body.date_inventaire}",
             "note": body.note,
-            "created_at": datetime.utcnow(),
+            "created_at": datetime.now(UTC),
         }
         await db.mouvements_stock.insert_one(mouvement)
         resultats.append({

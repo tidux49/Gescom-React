@@ -8,7 +8,7 @@ Quand il est validé, il génère automatiquement des mouvements de stock (sorti
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Optional
 
 from bson import ObjectId
@@ -105,7 +105,7 @@ def _calcule_totaux(lignes: list[dict]) -> dict:
 
 
 async def _next_reference(db) -> str:
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     prefix = f"BL-{now.strftime('%Y%m')}-"
     result = await db.bons_livraison.find_one(
         {"reference": {"$regex": f"^{prefix}"}},
@@ -160,7 +160,7 @@ async def _mouvement_stock(db, article_id: str, article_code: str,
         "origine_id": origine_id,
         "origine_reference": origine_reference,
         "note": note,
-        "created_at": datetime.utcnow(),
+        "created_at": datetime.now(UTC),
     }
     await db.mouvements_stock.insert_one(mouvement)
 
@@ -226,8 +226,8 @@ async def create_bl(request: Request, body: BLCreate):
         "facture_id": None,
         "facture_reference": None,
         **totaux,
-        "created_at": datetime.utcnow(),
-        "updated_at": datetime.utcnow(),
+        "created_at": datetime.now(UTC),
+        "updated_at": datetime.now(UTC),
     }
     result = await db.bons_livraison.insert_one(doc)
     doc = await db.bons_livraison.find_one({"_id": result.inserted_id})
@@ -284,15 +284,15 @@ async def create_bl_from_commande(request: Request, commande_id: str):
         "facture_id": None,
         "facture_reference": None,
         **totaux,
-        "created_at": datetime.utcnow(),
-        "updated_at": datetime.utcnow(),
+        "created_at": datetime.now(UTC),
+        "updated_at": datetime.now(UTC),
     }
     result = await db.bons_livraison.insert_one(doc)
 
     # Mettre à jour le statut de la commande
     await db.commandes.update_one(
         {"_id": _oid(commande_id)},
-        {"$set": {"statut": "bl", "updated_at": datetime.utcnow()}}
+        {"$set": {"statut": "bl", "updated_at": datetime.now(UTC)}}
     )
 
     doc = await db.bons_livraison.find_one({"_id": result.inserted_id})
@@ -317,7 +317,7 @@ async def update_bl(request: Request, bl_id: str, body: BLUpdate):
     if doc.get("statut") in ("valide", "transfere"):
         raise HTTPException(status_code=400, detail="Impossible de modifier un BL validé ou transféré")
 
-    updates: dict = {"updated_at": datetime.utcnow()}
+    updates: dict = {"updated_at": datetime.now(UTC)}
     data = body.model_dump(exclude_none=True)
 
     if "lignes" in data:
@@ -370,7 +370,7 @@ async def valider_bl(request: Request, bl_id: str):
 
     await db.bons_livraison.update_one(
         {"_id": _oid(bl_id)},
-        {"$set": {"statut": "valide", "updated_at": datetime.utcnow()}}
+        {"$set": {"statut": "valide", "updated_at": datetime.now(UTC)}}
     )
     doc = await db.bons_livraison.find_one({"_id": _oid(bl_id)})
     return _serialize(doc)
@@ -390,7 +390,7 @@ async def transferer_en_facture(request: Request, bl_id: str):
         raise HTTPException(status_code=400, detail="Seul un BL validé peut être transféré en facture")
 
     # Générer référence facture
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     prefix_fac = f"FAC-{now.strftime('%Y%m')}-"
     result_fac = await db.factures.find_one(
         {"numero": {"$regex": f"^{prefix_fac}"}},

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, date
+from datetime import UTC, date, datetime, timedelta
 from fastapi import APIRouter, Request, Query
 
 router = APIRouter(prefix="/api/stats", tags=["statistiques"])
@@ -9,7 +9,7 @@ router = APIRouter(prefix="/api/stats", tags=["statistiques"])
 @router.get("/ca-mensuel")
 async def ca_mensuel(request: Request):
     db = request.app.state.db
-    annee_n = datetime.utcnow().year
+    annee_n = datetime.now(UTC).year
 
     filtre = {
         "statut": {"$ne": "annulee"},
@@ -68,7 +68,7 @@ async def top_articles(
     mois:  int = Query(default=12, ge=1, le=60),
 ):
     db = request.app.state.db
-    cutoff = (datetime.utcnow() - timedelta(days=mois * 30)).strftime("%Y-%m-%d")
+    cutoff = (datetime.now(UTC) - timedelta(days=mois * 30)).strftime("%Y-%m-%d")
     filtre = {"statut": {"$ne": "annulee"}, "date_emission": {"$gte": cutoff}}
 
     articles: dict = {}
@@ -107,7 +107,7 @@ async def top_clients(
     mois:  int = Query(default=12, ge=1, le=60),
 ):
     db = request.app.state.db
-    cutoff = (datetime.utcnow() - timedelta(days=mois * 30)).strftime("%Y-%m-%d")
+    cutoff = (datetime.now(UTC) - timedelta(days=mois * 30)).strftime("%Y-%m-%d")
     filtre = {"statut": {"$ne": "annulee"}, "date_emission": {"$gte": cutoff}}
 
     clients: dict = {}

@@ -5,7 +5,7 @@ Workflow : brouillon → confirmee → en_livraison → receptionnee | annulee
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Optional, List
 
 from bson import ObjectId
@@ -88,7 +88,7 @@ class ReceptionBody(BaseModel):
 # ---------------------------------------------------------------------------
 
 async def _next_reference(db) -> str:
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     prefix = f"CA{now.year}{now.month:02d}"
     pipeline = [
         {"$match": {"reference": {"$regex": f"^{prefix}"}}},
@@ -170,8 +170,8 @@ async def create_commande_achat(request: Request, body: CommandeAchatCreate):
         "total_ttc": total_ttc,
         "note": body.note,
         "lieu_livraison": body.lieu_livraison,
-        "created_at": datetime.utcnow(),
-        "updated_at": datetime.utcnow(),
+        "created_at": datetime.now(UTC),
+        "updated_at": datetime.now(UTC),
     }
     result = await db.commandes_achat.insert_one(doc)
     created = await db.commandes_achat.find_one({"_id": result.inserted_id})
@@ -220,7 +220,7 @@ async def update_statut(request: Request, commande_id: str, body: StatutUpdate):
         )
     await db.commandes_achat.update_one(
         {"_id": _oid(commande_id)},
-        {"$set": {"statut": body.statut, "updated_at": datetime.utcnow()}}
+        {"$set": {"statut": body.statut, "updated_at": datetime.now(UTC)}}
     )
     doc = await db.commandes_achat.find_one({"_id": _oid(commande_id)})
     return _serialize(doc)
@@ -262,7 +262,7 @@ async def receptionner(request: Request, commande_id: str, body: ReceptionBody):
                         {"_id": _oid(article_id)},
                         {
                             "$inc": {"stock_actuel": reception_map[code]},
-                            "$set": {"updated_at": datetime.utcnow()},
+                            "$set": {"updated_at": datetime.now(UTC)},
                         }
                     )
                 except Exception:
@@ -277,7 +277,7 @@ async def receptionner(request: Request, commande_id: str, body: ReceptionBody):
                 "statut": nouveau_statut,
                 "date_reception": body.date_reception.isoformat(),
                 "note_reception": body.note,
-                "updated_at": datetime.utcnow(),
+                "updated_at": datetime.now(UTC),
             }
         }
     )

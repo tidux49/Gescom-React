@@ -4,7 +4,7 @@ Inspiré de cFournisseur, cFournisseurCertification du source WLangage.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Optional
 
 from bson import ObjectId
@@ -122,8 +122,8 @@ async def create_fournisseur(request: Request, body: FournisseurCreate):
         raise HTTPException(status_code=409, detail="Code fournisseur déjà utilisé")
     doc = body.model_dump()
     doc["code"] = doc["code"].upper()
-    doc["created_at"] = datetime.utcnow()
-    doc["updated_at"] = datetime.utcnow()
+    doc["created_at"] = datetime.now(UTC)
+    doc["updated_at"] = datetime.now(UTC)
     result = await db.fournisseurs.insert_one(doc)
     created = await db.fournisseurs.find_one({"_id": result.inserted_id})
     return _serialize(created)
@@ -164,7 +164,7 @@ async def update_fournisseur(request: Request, fournisseur_id: str, body: Fourni
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     if not updates:
         raise HTTPException(status_code=400, detail="Aucune donnée")
-    updates["updated_at"] = datetime.utcnow()
+    updates["updated_at"] = datetime.now(UTC)
     result = await db.fournisseurs.update_one({"_id": _oid(fournisseur_id)}, {"$set": updates})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Fournisseur introuvable")

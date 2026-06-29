@@ -5,7 +5,7 @@ Transfert devis → commande en un clic.
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Optional
 
 from bson import ObjectId
@@ -102,7 +102,7 @@ def _calcule_totaux(lignes: list[dict]) -> dict:
 
 async def _next_reference(db) -> str:
     """Génère DEV-YYYYMM-XXXX."""
-    now    = datetime.utcnow()
+    now    = datetime.now(UTC)
     prefix = f"DEV-{now.strftime('%Y%m')}-"
     last   = await db.devis.find_one(
         {"reference": {"$regex": f"^{prefix}"}},
@@ -166,7 +166,7 @@ async def create_devis(request: Request, body: DevisCreate):
         "statut":       "brouillon",
         "transfere":    False,
         "commande_id":  None,
-        "created_at":   datetime.utcnow().isoformat(),
+        "created_at":   datetime.now(UTC).isoformat(),
         **totaux,
     })
     # Sérialiser les dates
@@ -244,7 +244,7 @@ async def transferer_en_commande(request: Request, id: str):
         raise HTTPException(400, "Seul un devis brouillon/envoyé/accepté peut être transféré")
 
     # Générer référence commande
-    now    = datetime.utcnow()
+    now    = datetime.now(UTC)
     prefix = f"CMD-{now.strftime('%Y%m')}-"
     last   = await db.commandes.find_one(
         {"reference": {"$regex": f"^{prefix}"}}, sort=[("reference", -1)]
