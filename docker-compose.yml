@@ -107,5 +107,9 @@ volumes:
 
 networks:
   default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: "10.253.0.0/24"
   proxy:
     external: true
