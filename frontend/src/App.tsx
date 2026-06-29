@@ -9,6 +9,8 @@ import CommandeList from '@/pages/commandes/CommandeList';
 import CommandeForm from '@/pages/commandes/CommandeForm';
 import CommandeDetail from '@/pages/commandes/CommandeDetail';
 import FactureList from '@/pages/factures/FactureList';
+import FactureDetail from '@/pages/factures/FactureDetail';
+import AvoirList from '@/pages/avoirs/AvoirList';
 
 // Phase 4
 import ArticleList from '@/pages/articles/ArticleList';
@@ -84,6 +86,10 @@ export default function App() {
 
           {/* Factures */}
           <Route path="/factures" element={<FactureList />} />
+          <Route path="/factures/:id" element={<FactureDetail />} />
+
+          {/* Avoirs — Phase 7 */}
+          <Route path="/avoirs" element={<AvoirList />} />
 
           {/* Relances */}
           <Route path="/relances" element={<RelanceList />} />

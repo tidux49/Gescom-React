@@ -5,7 +5,7 @@ Inspiré de cFactureDefinif / GL_CONFIRME_FACTURE du source WLangage.
 from __future__ import annotations
 
 import io
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Optional
 
 from bson import ObjectId
@@ -569,3 +569,79 @@ def _genere_pdf(facture: dict) -> bytes:
 
     doc.build(story)
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# Schéma Avoir depuis une facture
+# ---------------------------------------------------------------------------
+
+class AvoirCreateFromFacture(BaseModel):
+    date_avoir: date = Field(default_factory=date.today)
+    motif: str = ""
+    lignes_indices: list[int] = []  # vide = toutes les lignes
+    note: str = ""
+
+
+async def _next_numero_avoir(db) -> str:
+    now = datetime.now(UTC)
+    prefix = f"AV-{now.strftime('%Y%m')}-"
+    result = await db.avoirs.find_one(
+        {"numero": {"$regex": f"^{prefix}"}},
+        sort=[("numero", -1)],
+    )
+    seq = 1
+    if result:
+        try:
+            seq = int(result["numero"].split("-")[-1]) + 1
+        except (ValueError, IndexError):
+            seq = 1
+    return f"{prefix}{seq:04d}"
+
+
+@router.post("/{facture_id}/avoir", status_code=201)
+async def creer_avoir(request: Request, facture_id: str, body: AvoirCreateFromFacture):
+    """Crée un avoir depuis une facture existante."""
+    db = request.app.state.db
+
+    facture = await db.factures.find_one({"_id": _oid(facture_id)})
+    if not facture:
+        raise HTTPException(status_code=404, detail="Facture introuvable")
+    if facture.get("statut") == "annulee":
+        raise HTTPException(status_code=409, detail="Impossible de créer un avoir sur une facture annulée")
+
+    toutes_lignes = facture.get("lignes", [])
+    if body.lignes_indices:
+        lignes = [toutes_lignes[i] for i in body.lignes_indices if 0 <= i < len(toutes_lignes)]
+    else:
+        lignes = toutes_lignes
+
+    total_ht = sum(float(lg.get("montant_ht", 0)) for lg in lignes)
+    total_tva = sum(float(lg.get("montant_tva", 0)) for lg in lignes)
+    total_ttc = sum(float(lg.get("montant_ttc", 0)) for lg in lignes)
+
+    now = datetime.now(UTC)
+    numero = await _next_numero_avoir(db)
+
+    doc = {
+        "numero": numero,
+        "facture_id": facture_id,
+        "facture_numero": facture.get("numero", ""),
+        "client_id": facture.get("client_id", ""),
+        "client_nom": facture.get("client_nom", ""),
+        "date_avoir": body.date_avoir.isoformat(),
+        "statut": "emis",
+        "motif": body.motif,
+        "lignes": lignes,
+        "total_ht": total_ht,
+        "total_tva": total_tva,
+        "total_ttc": total_ttc,
+        "montant_impute": 0.0,
+        "note": body.note,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+    result = await db.avoirs.insert_one(doc)
+    created = await db.avoirs.find_one({"_id": result.inserted_id})
+    created["id"] = str(created.pop("_id"))
+    return created

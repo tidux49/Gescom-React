@@ -186,6 +186,30 @@ export type FactureStats = {
   nb_commandes_cours: number;
 };
 
+// ─── Types Avoirs ─────────────────────────────────────────────────────────────
+
+export type Avoir = {
+  id: string;
+  numero: string;
+  facture_id: string;
+  facture_numero: string;
+  client_id: string;
+  client_nom: string;
+  date_avoir: string;
+  statut: 'emis' | 'partiellement_impute' | 'impute' | 'annule';
+  motif: string;
+  lignes: LigneFacture[];
+  total_ht: number;
+  total_tva: number;
+  total_ttc: number;
+  montant_impute: number;
+  note: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AvoirListResponse = { total: number; skip: number; limit: number; items: Avoir[] };
+
 // ─── Fetch helper ─────────────────────────────────────────────────────────────
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -237,6 +261,23 @@ export const api = {
       request<Client>(`/api/clients/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
     delete: (id: string) =>
       request<void>(`/api/clients/${id}`, { method: 'DELETE' }),
+  },
+  avoirs: {
+    list: (params: { client_id?: string; statut?: string; q?: string; skip?: number; limit?: number } = {}) => {
+      const qs = new URLSearchParams();
+      if (params.client_id) qs.set('client_id', params.client_id);
+      if (params.statut) qs.set('statut', params.statut);
+      if (params.q) qs.set('q', params.q);
+      if (params.skip !== undefined) qs.set('skip', String(params.skip));
+      if (params.limit !== undefined) qs.set('limit', String(params.limit));
+      return request<AvoirListResponse>(`/api/avoirs?${qs}`);
+    },
+    get: (id: string) => request<Avoir>(`/api/avoirs/${id}`),
+    createFromFacture: (factureId: string, body: { date_avoir?: string; motif?: string; lignes_indices?: number[]; note?: string }) =>
+      request<Avoir>(`/api/factures/${factureId}/avoir`, { method: 'POST', body: JSON.stringify(body) }),
+    imputer: (id: string, body: { facture_id: string; montant: number }) =>
+      request<Avoir>(`/api/avoirs/${id}/imputer`, { method: 'PATCH', body: JSON.stringify(body) }),
+    annuler: (id: string) => request<Avoir>(`/api/avoirs/${id}`, { method: 'DELETE' }),
   },
   commandes: {
     list: (params: { client_id?: string; statut?: string; q?: string; skip?: number; limit?: number } = {}) => {
