@@ -25,6 +25,9 @@ from app.routes import stocks as stocks_router
 # Modules métier — Phase 7
 from app.routes import avoirs as avoirs_router
 
+# Modules métier — Phase 8
+from app.routes import lots as lots_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -113,6 +116,18 @@ async def lifespan(app: FastAPI):
     await db.avoirs.create_index("statut")
     await db.avoirs.create_index([("date_avoir", -1)])
 
+    # Index lots — Phase 8
+    await db.lots.create_index("code_lot", unique=True)
+    await db.lots.create_index("code_variete")
+    await db.lots.create_index("code_fournisseur")
+    await db.lots.create_index("annee_recolte")
+    await db.lots.create_index("type_lot")
+    await db.lots.create_index("statut")
+    await db.lots.create_index("origine")
+
+    # Index mouvements stock — lot_code (Phase 8)
+    await db.mouvements_stock.create_index("lot_code")
+
     try:
         yield
     finally:
@@ -160,6 +175,9 @@ app.include_router(stocks_router.router)
 
 # Modules métier — Phase 7
 app.include_router(avoirs_router.router)
+
+# Modules métier — Phase 8
+app.include_router(lots_router.router)
 
 
 @app.get("/api/health")

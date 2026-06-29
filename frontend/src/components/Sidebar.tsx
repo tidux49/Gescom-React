@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, ShoppingCart, FileText, Bell,
   Package, Truck, ShoppingBag, Menu, X, Settings, ClipboardList, BarChart3, Wallet,
-  PackageCheck, Layers, ReceiptText,
+  PackageCheck, Layers, ReceiptText, Package2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +15,7 @@ const NAV_VENTES = [
   { to: '/bons-livraison',  label: 'Bons de livraison', icon: PackageCheck },
   { to: '/factures',        label: 'Factures',       icon: FileText },
   { to: '/avoirs',          label: 'Avoirs',         icon: ReceiptText },
+  { to: '/lots',            label: 'Lots',           icon: Package2 },
   { to: '/relances',        label: 'Relances',       icon: Bell },
   { to: '/encaissements',   label: 'Encaissements',  icon: Wallet },
   { to: '/statistiques',    label: 'Statistiques',   icon: BarChart3 },

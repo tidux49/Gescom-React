@@ -210,6 +210,84 @@ export type Avoir = {
 
 export type AvoirListResponse = { total: number; skip: number; limit: number; items: Avoir[] };
 
+// ─── Types Lots ───────────────────────────────────────────────────────────────
+
+export type CalibreLot = {
+  calibre: string;
+  conteneur: string;
+  pmg: number;
+  poids_depart: number;
+  reste_pre_nettoye: number;
+};
+
+export type Lot = {
+  id?: string;
+  code_lot: string;
+  type_lot: 'brut' | 'calibre';
+  statut: string;
+  origine: string;
+  code_variete: string;
+  lib_espece: string;
+  lib_variete: string;
+  code_fournisseur: string;
+  lib_producteur: string;
+  annee_recolte: number;
+  ordre_arrivee: number;
+  label: string;
+  rubrique: string;
+  date_livraison: string | null;
+  date_prelevement_echantillon: string | null;
+  poids_livre_brut: number;
+  poids_livre_net: number;
+  poids_restant_brut: number;
+  poids_vrac: number;
+  poids_depart: number;
+  poids_destruction: number;
+  date_don_destruction: string | null;
+  reste_a_nettoyer: number;
+  pmg: number;
+  lieu_stockage_vrac: string;
+  lieu_stockage_pre_nettoyage: string;
+  calibres: CalibreLot[];
+  germination_taux: number;
+  germination_date_test: string | null;
+  germination_date_a_prevoir: string | null;
+  germination_a_prevoir: boolean;
+  dernier_taux_germi: number;
+  conditionnement_date_a_prevoir: string | null;
+  conditionnement_a_prevoir: boolean;
+  a_retrier: boolean;
+  a_detruire: boolean;
+  conditions_culture: string;
+  date_semis: string | null;
+  date_plantation: string | null;
+  date_recolte: string | null;
+  nb_porte_graines: number;
+  surface: number;
+  etat_culture: string;
+  estimation_rendement: number;
+  purete_varietale: number;
+  selection: string;
+  souche_utilisee: string;
+  ligne_complement_sachet: string;
+  imprimer_taux_germination: boolean;
+  imprimer_calibre: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type LotListResponse = { total: number; skip: number; limit: number; items: Lot[] };
+
+export type VenteLot = {
+  type_piece: string;
+  num_piece: string;
+  date: string;
+  client: string;
+  designation: string;
+  quantite: number;
+  origine_id: string;
+};
+
 // ─── Fetch helper ─────────────────────────────────────────────────────────────
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -297,5 +375,40 @@ export const api = {
       request<Commande>(`/api/commandes/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
     delete: (id: string) =>
       request<void>(`/api/commandes/${id}`, { method: 'DELETE' }),
+  },
+  lots: {
+    list: (params: {
+      type_lot?: string;
+      statut?: string;
+      code_variete?: string;
+      code_fournisseur?: string;
+      annee_recolte?: number;
+      exclure_epuises?: boolean;
+      q?: string;
+      skip?: number;
+      limit?: number;
+    } = {}) => {
+      const qs = new URLSearchParams();
+      if (params.type_lot) qs.set('type_lot', params.type_lot);
+      if (params.statut) qs.set('statut', params.statut);
+      if (params.code_variete) qs.set('code_variete', params.code_variete);
+      if (params.code_fournisseur) qs.set('code_fournisseur', params.code_fournisseur);
+      if (params.annee_recolte !== undefined) qs.set('annee_recolte', String(params.annee_recolte));
+      if (params.exclure_epuises) qs.set('exclure_epuises', 'true');
+      if (params.q) qs.set('q', params.q);
+      if (params.skip !== undefined) qs.set('skip', String(params.skip));
+      if (params.limit !== undefined) qs.set('limit', String(params.limit));
+      return request<LotListResponse>(`/api/lots?${qs}`);
+    },
+    stats: () => request<Record<string, unknown>>('/api/lots/stats'),
+    get: (code_lot: string) => request<Lot>(`/api/lots/${encodeURIComponent(code_lot)}`),
+    create: (body: Partial<Lot>) =>
+      request<Lot>('/api/lots', { method: 'POST', body: JSON.stringify(body) }),
+    update: (code_lot: string, body: Partial<Lot>) =>
+      request<Lot>(`/api/lots/${encodeURIComponent(code_lot)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    delete: (code_lot: string) =>
+      request<void>(`/api/lots/${encodeURIComponent(code_lot)}`, { method: 'DELETE' }),
+    ventes: (code_lot: string) =>
+      request<VenteLot[]>(`/api/lots/${encodeURIComponent(code_lot)}/ventes`),
   },
 };

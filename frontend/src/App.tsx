@@ -26,6 +26,11 @@ import NiveauxConfig from '@/pages/relances/NiveauxConfig';
 // Phase 5
 import Statistiques from '@/pages/statistiques/Statistiques';
 
+// Phase 8
+import LotList from '@/pages/lots/LotList';
+import LotForm from '@/pages/lots/LotForm';
+import LotVentes from '@/pages/lots/LotVentes';
+
 // Phase 6
 import BLList from '@/pages/bons_livraison/BLList';
 import BLDetail from '@/pages/bons_livraison/BLDetail';
@@ -139,6 +144,13 @@ export default function App() {
           {/* Stocks — Phase 6 */}
           <Route path="/stocks" element={<StockList />} />
           <Route path="/stocks/:id/mouvements" element={<MouvementsArticle />} />
+
+          {/* Lots & Traçabilité — Phase 8 */}
+          <Route path="/lots" element={<LotList />} />
+          <Route path="/lots/reception" element={<LotForm reception />} />
+          <Route path="/lots/new" element={<LotForm />} />
+          <Route path="/lots/:code_lot/edit" element={<LotForm />} />
+          <Route path="/lots/:code_lot/ventes" element={<LotVentes />} />
         </Routes>
       </Layout>
     </BrowserRouter>
