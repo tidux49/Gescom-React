@@ -4,8 +4,8 @@ import pytest
 
 @pytest.mark.asyncio
 async def test_taux_tva_crud(client):
-    # Créer
-    resp = await client.post("/api/taux-tva", json={"code": "TVA20", "taux": 20.0, "libelle": "TVA 20%", "actif": True})
+    # Créer — champ requis : "designation" (pas "libelle")
+    resp = await client.post("/api/taux-tva", json={"code": "TVA20", "taux": 20.0, "designation": "TVA 20%"})
     assert resp.status_code in (200, 201)
     # Lister
     resp2 = await client.get("/api/taux-tva")
@@ -16,7 +16,8 @@ async def test_taux_tva_crud(client):
 
 @pytest.mark.asyncio
 async def test_modes_reglement_crud(client):
-    resp = await client.post("/api/modes-reglement", json={"code": "VIR", "libelle": "Virement", "actif": True})
+    # Champ requis : "designation" (pas "libelle"), pas de champ "actif" dans le schéma
+    resp = await client.post("/api/modes-reglement", json={"code": "VIR", "designation": "Virement"})
     assert resp.status_code in (200, 201)
     resp2 = await client.get("/api/modes-reglement")
     assert resp2.status_code == 200
@@ -26,6 +27,7 @@ async def test_modes_reglement_crud(client):
 async def test_societe_get_set(client):
     resp = await client.get("/api/societe")
     assert resp.status_code == 200
-    resp2 = await client.put("/api/societe", json={"nom": "Test SARL", "siret": "12345678900010"})
+    # Le champ s'appelle "raison_sociale" (pas "nom") dans SocieteIn
+    resp2 = await client.put("/api/societe", json={"raison_sociale": "Test SARL", "siret": "12345678900010"})
     assert resp2.status_code == 200
-    assert resp2.json()["nom"] == "Test SARL"
+    assert resp2.json()["raison_sociale"] == "Test SARL"
