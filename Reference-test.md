@@ -1,4 +1,4 @@
-# Référence des tests unitaires — GestionCo (Phases 1 à 11)
+# Référence des tests unitaires — GestionCo (Phases 1 à 12)
 
 > **Note** : Les tests ne font pas partie du code de production.
 > - Backend : `backend/tests/` n'est jamais copié dans l'image Docker (le `Dockerfile` ne copie que `backend/app/`).
@@ -393,6 +393,78 @@ docker compose -f docker-compose.test.yml run --rm frontend-test
 |---|---|---|
 | 162 | `test_list_remises_filtre_mode_paiement` | Le filtre `?mode_paiement=ESPECE` retourne uniquement les remises en espèces. |
 | 163 | `test_list_remises_filtre_date_debut` | Le filtre `?date_debut=` exclut les remises antérieures à la date. |
+
+---
+
+## Phase 12 — Export comptable (`test_export_compta.py`)
+
+Miroir de `FEN_TRANSFERT_COMPTA_NEW.wdw` (PL_PREP_ENVOI, PL_VENTE_REMISE, PL_ENCAISSEMENT_CE, PL_ENCAISSEMENT_REMISE_BANQUE_NEW, PL_TRANSFERT_VERS_COMPTA).
+
+### `GET /api/export-compta/preview`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 164 | `test_preview_vide` | Sans données retourne nb_ecritures=0, ecritures=[]. |
+| 165 | `test_preview_structure_reponse` | La réponse contient les champs : date_debut, date_fin, type_export, nb_ecritures, total_debit, total_credit, equilibre, ecritures. |
+| 166 | `test_preview_ventes_genere_ecritures` | Une facture génère des écritures VENTE (débit 411), VENTE_HT (crédit 706) et TVA (crédit 445711) — miroir PL_VENTE_REMISE. |
+| 167 | `test_preview_ventes_comptes` | Les comptes comptables corrects : 411000 (client), 706000 (vente), 445711 (TVA 20%). |
+| 168 | `test_preview_exclut_factures_annulees` | Les factures avec statut=annulee n'apparaissent pas (miroir filtre PValeurTTC=0). |
+| 169 | `test_preview_exclut_deja_transferes_par_defaut` | Les factures avec transfert_compta=True exclues par défaut (INT_DejaTransfere=False). |
+| 170 | `test_preview_inclut_deja_transferes_si_param` | Avec `?deja_transfere=true` les pièces déjà transférées sont incluses. |
+| 171 | `test_preview_encaissements` | type_export=encaissements génère ENCAISSEMENT (DEBIT 512 + CREDIT 411) — miroir PL_ENCAISSEMENT_CE. |
+| 172 | `test_preview_remises_banque` | type_export=remises_banque génère REMISE_BANQUE (DEBIT 512 + CREDIT 511) — miroir PL_ENCAISSEMENT_REMISE_BANQUE_NEW. |
+| 173 | `test_preview_avoirs` | type_export=avoirs génère des écritures de type AVOIR. |
+| 174 | `test_preview_type_tout` | type_export=tout cumule ventes + encaissements + remises + avoirs (miroir CAS 1 SEL_TRANSFERTCOMPTA). |
+| 175 | `test_preview_equilibre_ventes` | Les écritures de vente sont équilibrées : abs(total_debit - total_credit) < 0,02. |
+| 176 | `test_preview_filtre_date_debut` | Les factures antérieures à date_debut sont exclues (miroir PDateDebut). |
+| 177 | `test_preview_champs_ecriture` | Chaque écriture contient : journal, date, compte, contrepartie, libelle, num_piece, type_ecriture, taux_tva, mode_paiement, debit, credit, montant_ht, document_id. |
+
+### `GET /api/export-compta/controle-tva`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 178 | `test_controle_tva_vide` | Sans factures retourne nb_alertes=0. |
+| 179 | `test_controle_tva_structure` | La réponse contient : date_debut, date_fin, nb_alertes, alertes, resume_taux. |
+| 180 | `test_controle_tva_sans_alerte` | Une facture dont total_ttc = total_ht + TVA ligne ne génère pas d'alerte. |
+
+### `POST /api/export-compta/transfert`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 181 | `test_transfert_cree_archive` | Le transfert crée un document d'archive (HTTP 201) avec id, numero, type_export. |
+| 182 | `test_transfert_numerotation` | Le numéro suit le format EXP-YYYYMM-XXXX. |
+| 183 | `test_transfert_numerotation_sequentielle` | Deux transferts successifs ont des numéros séquentiels (+1). |
+| 184 | `test_transfert_marque_factures` | Après transfert, les factures concernées ont transfert_compta=True. |
+| 185 | `test_transfert_marque_encaissements` | Après transfert, les encaissements concernés ont transfert_compta=True. |
+| 186 | `test_transfert_marque_remises` | Après transfert, les remises en banque concernées ont transfert_compta=True. |
+| 187 | `test_transfert_400_sans_ecritures` | Sans données à transférer → HTTP 400. |
+| 188 | `test_transfert_400_date_invalide` | Date mal formatée → HTTP 400. |
+| 189 | `test_transfert_400_date_debut_apres_fin` | date_debut > date_fin → HTTP 400. |
+| 190 | `test_transfert_contenu_archive` | L'archive contient nb_ecritures > 0, total_debit > 0, total_credit > 0. |
+
+### `GET /api/export-compta` (liste)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 191 | `test_liste_vide` | Sans archives retourne total=0, items=[]. |
+| 192 | `test_liste_structure` | La liste retourne total=1 et items[0] après un transfert. |
+| 193 | `test_liste_pas_de_csv` | Le contenu CSV n'est pas retourné dans la liste. |
+
+### `GET /api/export-compta/{id}` (détail)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 194 | `test_detail_404` | Un id inexistant retourne 404. |
+| 195 | `test_detail_contient_ecritures` | Le détail contient les écritures reconstituées depuis le CSV (miroir FEN_DETAIL_TRANSFERT_COMPTA). |
+| 196 | `test_detail_champs_ecriture_csv` | Les écritures du détail contiennent tous les champs attendus. |
+
+### `GET /api/export-compta/{id}/download`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 197 | `test_download_404` | Un id inexistant retourne 404. |
+| 198 | `test_download_csv` | Le download retourne text/csv avec les colonnes Journal, Compte, Débit. |
+| 199 | `test_download_content_disposition` | L'en-tête Content-Disposition contient `attachment` et `.csv`. |
 
 ---
 

@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, ShoppingCart, FileText, Bell,
   Package, Truck, ShoppingBag, Menu, X, Settings, ClipboardList, BarChart3, Wallet,
-  PackageCheck, Layers, ReceiptText, Package2, Layers2, UsersRound, Tag, UserCheck, Euro, BookOpen, Landmark,
+  PackageCheck, Layers, ReceiptText, Package2, Layers2, UsersRound, Tag, UserCheck, Euro, BookOpen, Landmark, FileOutput,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -19,6 +19,7 @@ const NAV_VENTES = [
   { to: '/relances',        label: 'Relances',       icon: Bell },
   { to: '/grand-livre',     label: 'Grand Livre',    icon: BookOpen },
   { to: '/remises-banque',  label: 'Remises banque', icon: Landmark },
+  { to: '/export-compta',   label: 'Export comptable', icon: FileOutput },
   { to: '/encaissements',   label: 'Encaissements',  icon: Wallet },
   { to: '/statistiques',    label: 'Statistiques',   icon: BarChart3 },
 ];

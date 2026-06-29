@@ -40,6 +40,9 @@ from app.routes import commissions as commissions_router
 from app.routes import grand_livre as grand_livre_router
 from app.routes import remises_banque as remises_banque_router
 
+# Modules métier — Phase 12
+from app.routes import export_compta as export_compta_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -164,6 +167,15 @@ async def lifespan(app: FastAPI):
     await db.encaissements.create_index("id_remise_banque", sparse=True)
     await db.encaissements.create_index("mode_paiement")
 
+    # Index export comptable — Phase 12
+    await db.export_compta.create_index("numero", unique=True, sparse=True)
+    await db.export_compta.create_index("type_export")
+    await db.export_compta.create_index([("created_at", -1)])
+    await db.factures.create_index("transfert_compta", sparse=True)
+    await db.encaissements.create_index("transfert_compta", sparse=True)
+    await db.remises_banque.create_index("transfert_compta", sparse=True)
+    await db.avoirs.create_index("transfert_compta", sparse=True)
+
     try:
         yield
     finally:
@@ -226,6 +238,9 @@ app.include_router(commissions_router.router)
 # Modules métier — Phase 11
 app.include_router(grand_livre_router.router)
 app.include_router(remises_banque_router.router)
+
+# Modules métier — Phase 12
+app.include_router(export_compta_router.router)
 
 
 @app.get("/api/health")

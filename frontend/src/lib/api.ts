@@ -594,6 +594,46 @@ export const api = {
     delete: (id: string) => request<void>(`/api/remises-banque/${id}`, { method: 'DELETE' }),
   },
 
+  // ─── Export Comptable — Phase 12 ─────────────────────────────────────────
+  exportCompta: {
+    preview: (params: {
+      type_export?: string;
+      date_debut?: string;
+      date_fin?: string;
+      deja_transfere?: boolean;
+    }) => {
+      const qs = new URLSearchParams();
+      if (params.type_export)    qs.set('type_export',    params.type_export);
+      if (params.date_debut)     qs.set('date_debut',     params.date_debut);
+      if (params.date_fin)       qs.set('date_fin',       params.date_fin);
+      if (params.deja_transfere) qs.set('deja_transfere', 'true');
+      return request<Record<string, unknown>>(`/api/export-compta/preview?${qs}`);
+    },
+    controleTva: (params: { date_debut?: string; date_fin?: string }) => {
+      const qs = new URLSearchParams();
+      if (params.date_debut) qs.set('date_debut', params.date_debut);
+      if (params.date_fin)   qs.set('date_fin',   params.date_fin);
+      return request<Record<string, unknown>>(`/api/export-compta/controle-tva?${qs}`);
+    },
+    transfert: (body: {
+      date_debut: string;
+      date_fin: string;
+      type_export?: string;
+      deja_transfere?: boolean;
+    }) => request<Record<string, unknown>>('/api/export-compta/transfert', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+    list: (params: { skip?: number; limit?: number } = {}) => {
+      const qs = new URLSearchParams();
+      if (params.skip  !== undefined) qs.set('skip',  String(params.skip));
+      if (params.limit !== undefined) qs.set('limit', String(params.limit));
+      return request<Record<string, unknown>>(`/api/export-compta?${qs}`);
+    },
+    get: (id: string) => request<Record<string, unknown>>(`/api/export-compta/${id}`),
+    downloadUrl: (id: string) => `/api/export-compta/${id}/download`,
+  },
+
   // ─── Commissions — Phase 10 ───────────────────────────────────────────────
   commissions: {
     calculer: (params: { code_representant?: string; date_debut?: string; date_fin?: string }) => {

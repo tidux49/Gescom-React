@@ -41,6 +41,11 @@ import RemiseBanqueList from '@/pages/remises_banque/RemiseBanqueList';
 import RemiseBanqueForm from '@/pages/remises_banque/RemiseBanqueForm';
 import RemiseBanqueDetail from '@/pages/remises_banque/RemiseBanqueDetail';
 
+// Phase 12
+import ExportComptaPage from '@/pages/export_compta/ExportComptaPage';
+import ExportComptaArchives from '@/pages/export_compta/ExportComptaArchives';
+import ExportComptaDetail from '@/pages/export_compta/ExportComptaDetail';
+
 // Phase 9
 import FamilleArticleList from '@/pages/familles/FamilleArticleList';
 import FamilleClientList from '@/pages/familles/FamilleClientList';
@@ -181,6 +186,11 @@ export default function App() {
           <Route path="/remises-banque" element={<RemiseBanqueList />} />
           <Route path="/remises-banque/new" element={<RemiseBanqueForm />} />
           <Route path="/remises-banque/:id" element={<RemiseBanqueDetail />} />
+
+          {/* Export Comptable — Phase 12 */}
+          <Route path="/export-compta" element={<ExportComptaPage />} />
+          <Route path="/export-compta/archives" element={<ExportComptaArchives />} />
+          <Route path="/export-compta/archives/:id" element={<ExportComptaDetail />} />
 
           {/* Lots & Traçabilité — Phase 8 */}
           <Route path="/lots" element={<LotList />} />
