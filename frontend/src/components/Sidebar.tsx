@@ -3,22 +3,25 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, ShoppingCart, FileText, Bell,
   Package, Truck, ShoppingBag, Menu, X, Settings, ClipboardList, BarChart3, Wallet,
+  PackageCheck, Layers,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const NAV_VENTES = [
-  { to: '/dashboard',  label: 'Dashboard',    icon: LayoutDashboard },
-  { to: '/clients',    label: 'Clients',      icon: Users },
-  { to: '/devis',      label: 'Devis',        icon: ClipboardList },
-  { to: '/commandes',  label: 'Commandes',    icon: ShoppingCart },
-  { to: '/factures',   label: 'Factures',     icon: FileText },
-  { to: '/relances',       label: 'Relances',       icon: Bell },
-  { to: '/encaissements',  label: 'Encaissements',  icon: Wallet },
-  { to: '/statistiques',   label: 'Statistiques',   icon: BarChart3 },
+  { to: '/dashboard',       label: 'Dashboard',      icon: LayoutDashboard },
+  { to: '/clients',         label: 'Clients',        icon: Users },
+  { to: '/devis',           label: 'Devis',          icon: ClipboardList },
+  { to: '/commandes',       label: 'Commandes',      icon: ShoppingCart },
+  { to: '/bons-livraison',  label: 'Bons de livraison', icon: PackageCheck },
+  { to: '/factures',        label: 'Factures',       icon: FileText },
+  { to: '/relances',        label: 'Relances',       icon: Bell },
+  { to: '/encaissements',   label: 'Encaissements',  icon: Wallet },
+  { to: '/statistiques',    label: 'Statistiques',   icon: BarChart3 },
 ];
 
 const NAV_ACHATS = [
   { to: '/articles',        label: 'Articles',     icon: Package },
+  { to: '/stocks',          label: 'Stocks',       icon: Layers },
   { to: '/fournisseurs',    label: 'Fournisseurs', icon: Truck },
   { to: '/commandes-achat', label: 'Achats',       icon: ShoppingBag },
 ];
@@ -97,7 +100,7 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
 
       {/* Pied */}
       <div className="shrink-0 border-t px-4 py-3">
-        <p className="text-xs text-muted-foreground">GestionCo v4</p>
+        <p className="text-xs text-muted-foreground">GestionCo v6</p>
       </div>
     </div>
   );

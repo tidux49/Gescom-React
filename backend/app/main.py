@@ -18,6 +18,10 @@ from app.routes import devis as devis_router
 from app.routes import statistiques as statistiques_router
 from app.routes import encaissements as encaissements_router
 
+# Modules métier — Phase 6
+from app.routes import bons_livraison as bons_livraison_router
+from app.routes import stocks as stocks_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -86,6 +90,19 @@ async def lifespan(app: FastAPI):
     await db.encaissements.create_index("client_id")
     await db.encaissements.create_index([("date_encaissement", -1)])
 
+    # Index bons de livraison
+    await db.bons_livraison.create_index("reference", unique=True, sparse=True)
+    await db.bons_livraison.create_index("client_id")
+    await db.bons_livraison.create_index("commande_id")
+    await db.bons_livraison.create_index("statut")
+    await db.bons_livraison.create_index([("date_bl", -1)])
+
+    # Index mouvements de stock
+    await db.mouvements_stock.create_index("article_id")
+    await db.mouvements_stock.create_index("type_mouvement")
+    await db.mouvements_stock.create_index("origine")
+    await db.mouvements_stock.create_index([("created_at", -1)])
+
     try:
         yield
     finally:
@@ -126,6 +143,10 @@ app.include_router(parametres_router.router)
 app.include_router(devis_router.router)
 app.include_router(statistiques_router.router)
 app.include_router(encaissements_router.router)
+
+# Modules métier — Phase 6
+app.include_router(bons_livraison_router.router)
+app.include_router(stocks_router.router)
 
 
 @app.get("/api/health")

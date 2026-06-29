@@ -23,6 +23,13 @@ import NiveauxConfig from '@/pages/relances/NiveauxConfig';
 
 // Phase 5
 import Statistiques from '@/pages/statistiques/Statistiques';
+
+// Phase 6
+import BLList from '@/pages/bons_livraison/BLList';
+import BLDetail from '@/pages/bons_livraison/BLDetail';
+import BLForm from '@/pages/bons_livraison/BLForm';
+import StockList from '@/pages/stocks/StockList';
+import MouvementsArticle from '@/pages/stocks/MouvementsArticle';
 import EncaissementList from '@/pages/encaissements/EncaissementList';
 import EncaissementForm from '@/pages/encaissements/EncaissementForm';
 import BalanceClients from '@/pages/encaissements/BalanceClients';
@@ -117,6 +124,15 @@ export default function App() {
           <Route path="/parametres/tva" element={<TauxTVA />} />
           <Route path="/parametres/modes-reglement" element={<ModesReglement />} />
           <Route path="/parametres/transporteurs" element={<Transporteurs />} />
+
+          {/* Bons de Livraison — Phase 6 */}
+          <Route path="/bons-livraison" element={<BLList />} />
+          <Route path="/bons-livraison/new" element={<BLForm />} />
+          <Route path="/bons-livraison/:id" element={<BLDetail />} />
+
+          {/* Stocks — Phase 6 */}
+          <Route path="/stocks" element={<StockList />} />
+          <Route path="/stocks/:id/mouvements" element={<MouvementsArticle />} />
         </Routes>
       </Layout>
     </BrowserRouter>
