@@ -56,8 +56,6 @@ services:
       # in their own compose project with their own networks, so the
       # in-network alias `orchestrator` from the App Builder stack is
       # not reachable here — only the host bridge is.
-      - UT_LLM_BASE_URL=${UT_LLM_BASE_URL:-http://host.docker.internal:8001/api/llm/anthropic}
-      - AI_MODEL=${AI_MODEL:-claude-sonnet-4-6}
       # UT customer-mode API key + the API host it talks to. Used by
       # app.ut_usage to report prompt consumption against the key
       # owner's quota. `UNDERSTAND_API_URL` is the customer-facing UT
@@ -65,6 +63,8 @@ services:
       # staging API ALB in staging. Distinct from `UNDERSTAND_APP_URL`,
       # which is the cookie-auth UT API the orchestrator itself uses
       # for login + apikey mint; the generated app never calls it.
+      - UT_LLM_BASE_URL=${UT_LLM_BASE_URL:-http://host.docker.internal:8001/api/llm/anthropic}
+      - AI_MODEL=${AI_MODEL:-claude-sonnet-4-6}
       - UT_API_KEY=${UT_API_KEY:-}
       - UNDERSTAND_API_URL=${UNDERSTAND_API_URL:-https://developer.understand.tech}
       # Required for the "Understand AI" model (UT v3 /chat). Empty
