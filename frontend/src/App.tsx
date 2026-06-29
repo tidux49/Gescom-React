@@ -23,6 +23,9 @@ import NiveauxConfig from '@/pages/relances/NiveauxConfig';
 
 // Phase 5
 import Statistiques from '@/pages/statistiques/Statistiques';
+import EncaissementList from '@/pages/encaissements/EncaissementList';
+import EncaissementForm from '@/pages/encaissements/EncaissementForm';
+import BalanceClients from '@/pages/encaissements/BalanceClients';
 import DevisList from '@/pages/devis/DevisList';
 import DevisForm from '@/pages/devis/DevisForm';
 import DevisDetail from '@/pages/devis/DevisDetail';
@@ -96,6 +99,11 @@ export default function App() {
 
           {/* Statistiques — Phase 5C */}
           <Route path="/statistiques" element={<Statistiques />} />
+
+          {/* Encaissements — Phase 5D */}
+          <Route path="/encaissements"         element={<EncaissementList />} />
+          <Route path="/encaissements/new"     element={<EncaissementForm />} />
+          <Route path="/encaissements/balance" element={<BalanceClients />} />
 
           {/* Devis — Phase 5B */}
           <Route path="/devis" element={<DevisList />} />
