@@ -28,6 +28,12 @@ import Statistiques from '@/pages/statistiques/Statistiques';
 
 // Phase 8
 import LotList from '@/pages/lots/LotList';
+
+// Phase 9
+import FamilleArticleList from '@/pages/familles/FamilleArticleList';
+import FamilleClientList from '@/pages/familles/FamilleClientList';
+import TypeTarifList from '@/pages/tarifs/TypeTarifList';
+import MajTarifs from '@/pages/tarifs/MajTarifs';
 import LotForm from '@/pages/lots/LotForm';
 import LotVentes from '@/pages/lots/LotVentes';
 
@@ -144,6 +150,12 @@ export default function App() {
           {/* Stocks — Phase 6 */}
           <Route path="/stocks" element={<StockList />} />
           <Route path="/stocks/:id/mouvements" element={<MouvementsArticle />} />
+
+          {/* Familles & Tarifs — Phase 9 */}
+          <Route path="/familles-articles" element={<FamilleArticleList />} />
+          <Route path="/familles-clients" element={<FamilleClientList />} />
+          <Route path="/tarifs" element={<TypeTarifList />} />
+          <Route path="/tarifs/maj" element={<MajTarifs />} />
 
           {/* Lots & Traçabilité — Phase 8 */}
           <Route path="/lots" element={<LotList />} />

@@ -278,6 +278,38 @@ export type Lot = {
 
 export type LotListResponse = { total: number; skip: number; limit: number; items: Lot[] };
 
+// ─── Types Familles Clients ──────────────────────────────────────────────────
+export type FamilleClient = {
+  id: string;
+  code: string;
+  libelle: string;
+  civilite: string;
+  mode_envoi_catalogue: string;
+  support_bl: string;
+  support_commande: string;
+  support_devis: string;
+  support_facture: string;
+  relance: boolean;
+  releve_facture: boolean;
+  une_facture_par_bl: boolean;
+  une_fact_par_livre: boolean;
+  observation: string;
+  mode_reglement_defaut: string;
+  pays_defaut: string;
+  transporteur_defaut: string;
+};
+
+// ─── Types Tarifs ─────────────────────────────────────────────────────────────
+export type BorneTarif = { borne: number; tarif: number };
+export type TypeTarif = {
+  id: string;
+  code: string;
+  libelle: string;
+  type_tarification: string;
+  tarif_reference: boolean;
+  grille: BorneTarif[];
+};
+
 export type VenteLot = {
   type_piece: string;
   num_piece: string;
@@ -375,6 +407,28 @@ export const api = {
       request<Commande>(`/api/commandes/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
     delete: (id: string) =>
       request<void>(`/api/commandes/${id}`, { method: 'DELETE' }),
+  },
+  famillesArticles: {
+    list: () => request<{id:string;code:string;libelle:string;taux_tva_defaut:number}[]>('/api/familles-articles'),
+    create: (body:{code:string;libelle:string;taux_tva_defaut:number}) => request<any>('/api/familles-articles',{method:'POST',body:JSON.stringify(body)}),
+    update: (id:string,body:{libelle?:string;taux_tva_defaut?:number}) => request<any>(`/api/familles-articles/${id}`,{method:'PUT',body:JSON.stringify(body)}),
+    delete: (id:string) => request<void>(`/api/familles-articles/${id}`,{method:'DELETE'}),
+  },
+  famillesClients: {
+    list: () => request<FamilleClient[]>('/api/familles-clients'),
+    get: (id:string) => request<FamilleClient>(`/api/familles-clients/${id}`),
+    create: (body:Partial<FamilleClient>) => request<FamilleClient>('/api/familles-clients',{method:'POST',body:JSON.stringify(body)}),
+    update: (id:string,body:Partial<FamilleClient>) => request<FamilleClient>(`/api/familles-clients/${id}`,{method:'PUT',body:JSON.stringify(body)}),
+    delete: (id:string) => request<void>(`/api/familles-clients/${id}`,{method:'DELETE'}),
+  },
+  typesTarif: {
+    list: () => request<TypeTarif[]>('/api/types-tarif'),
+    get: (code:string) => request<TypeTarif>(`/api/types-tarif/${encodeURIComponent(code)}`),
+    create: (body:Partial<TypeTarif>) => request<TypeTarif>('/api/types-tarif',{method:'POST',body:JSON.stringify(body)}),
+    update: (code:string,body:Partial<TypeTarif>) => request<TypeTarif>(`/api/types-tarif/${encodeURIComponent(code)}`,{method:'PUT',body:JSON.stringify(body)}),
+    delete: (code:string) => request<void>(`/api/types-tarif/${encodeURIComponent(code)}`,{method:'DELETE'}),
+    copier: (code:string,dest:string) => request<{nb_bornes_copiees:number}>(`/api/types-tarif/${encodeURIComponent(code)}/copier`,{method:'POST',body:JSON.stringify({code_destination:dest})}),
+    maj: (body:{code_tarif:string;code_article?:string;mode:string;taux?:number;valeur?:number;nouveau_montant?:number}) => request<{nb_articles_maj:number}>('/api/types-tarif/maj',{method:'POST',body:JSON.stringify(body)}),
   },
   lots: {
     list: (params: {
