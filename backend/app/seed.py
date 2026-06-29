@@ -358,7 +358,15 @@ class SeedCommandes:
         )
         random.shuffle(statuts_pool)
 
+        # Récupère les séquences déjà utilisées pour éviter les doublons
         seq: dict[str, int] = {}
+        async for doc in db.commandes.find({}, {"reference": 1}):
+            ref = doc.get("reference", "")
+            # Format attendu : CMD-YYYYMM-XXXX
+            parts = ref.split("-")
+            if len(parts) == 3 and parts[0] == "CMD" and parts[1].isdigit() and parts[2].isdigit():
+                mois_key = f"{parts[1][:4]}-{parts[1][4:]}"
+                seq[mois_key] = max(seq.get(mois_key, 0), int(parts[2]))
 
         for i in range(self.NB_COMMANDES):
             client_id = random.choice(client_ids)
