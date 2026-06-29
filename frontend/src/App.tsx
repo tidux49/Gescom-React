@@ -22,6 +22,7 @@ import RelanceList from '@/pages/relances/RelanceList';
 import NiveauxConfig from '@/pages/relances/NiveauxConfig';
 
 // Phase 5
+import Statistiques from '@/pages/statistiques/Statistiques';
 import DevisList from '@/pages/devis/DevisList';
 import DevisForm from '@/pages/devis/DevisForm';
 import DevisDetail from '@/pages/devis/DevisDetail';
@@ -92,6 +93,9 @@ export default function App() {
           <Route path="/commandes-achat" element={<CommandeAchatList />} />
           <Route path="/commandes-achat/new" element={<CommandeAchatForm />} />
           <Route path="/commandes-achat/:id" element={<CommandeAchatDetail />} />
+
+          {/* Statistiques — Phase 5C */}
+          <Route path="/statistiques" element={<Statistiques />} />
 
           {/* Devis — Phase 5B */}
           <Route path="/devis" element={<DevisList />} />

@@ -15,6 +15,7 @@ from app.routes import commandes_achat as commandes_achat_router
 from app.routes import relances as relances_router
 from app.routes import parametres as parametres_router
 from app.routes import devis as devis_router
+from app.routes import statistiques as statistiques_router
 
 
 @asynccontextmanager
@@ -117,6 +118,7 @@ app.include_router(relances_router.router)
 # Modules métier — Phase 5
 app.include_router(parametres_router.router)
 app.include_router(devis_router.router)
+app.include_router(statistiques_router.router)
 
 
 @app.get("/api/health")
