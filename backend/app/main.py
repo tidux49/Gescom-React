@@ -7,6 +7,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from app import analytics, error_tracker
 from app.config import settings
 from app.routes import clients as clients_router
+from app.routes import commandes as commandes_router
 
 
 @asynccontextmanager
@@ -16,11 +17,17 @@ async def lifespan(app: FastAPI):
     app.state.db = client[settings.mongo_db]
     db = app.state.db
 
-    # Index sur les champs les plus recherchés du module Clients
+    # Index clients
     await db.clients.create_index("email", sparse=True)
     await db.clients.create_index("siret", sparse=True)
     await db.clients.create_index("nom")
     await db.clients.create_index([("nom", 1), ("ville", 1)])
+
+    # Index commandes
+    await db.commandes.create_index("client_id")
+    await db.commandes.create_index("statut")
+    await db.commandes.create_index("reference", unique=True, sparse=True)
+    await db.commandes.create_index([("date_commande", -1)])
 
     try:
         yield
@@ -59,6 +66,7 @@ analytics.install(app)
 
 # Modules métier
 app.include_router(clients_router.router)
+app.include_router(commandes_router.router)
 
 
 @app.get("/api/health")

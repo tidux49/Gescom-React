@@ -1,91 +1,83 @@
-import { useEffect, useState } from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom';
+import { Users, ShoppingCart, LayoutDashboard } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import ClientList from '@/pages/clients/ClientList';
+import ClientForm from '@/pages/clients/ClientForm';
+import ClientDetail from '@/pages/clients/ClientDetail';
+import CommandeList from '@/pages/commandes/CommandeList';
+import CommandeForm from '@/pages/commandes/CommandeForm';
+import CommandeDetail from '@/pages/commandes/CommandeDetail';
 
-type Hello = { message: string; count: number };
+const NAV = [
+  { to: '/clients', label: 'Clients', icon: Users },
+  { to: '/commandes', label: 'Commandes', icon: ShoppingCart },
+];
+
+function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col">
+      {/* Top nav */}
+      <header className="sticky top-0 z-40 border-b bg-card/90 backdrop-blur-sm">
+        <div className="container mx-auto max-w-5xl px-6">
+          <div className="flex h-14 items-center gap-6">
+            {/* Logo / titre */}
+            <div className="flex items-center gap-2 mr-4">
+              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
+                <LayoutDashboard className="h-4 w-4 text-primary-foreground" />
+              </div>
+              <span className="font-semibold text-sm tracking-tight">GestionCo</span>
+            </div>
+
+            {/* Nav links */}
+            <nav className="flex items-center gap-1">
+              {NAV.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-primary/10 text-primary'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      {/* Page content */}
+      <main className="flex-1">{children}</main>
+    </div>
+  );
+}
 
 export default function App() {
-  const [data, setData] = useState<Hello | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch('/api/hello')
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.statusText)))
-      .then(setData)
-      .catch((e) => setError(String(e)));
-  }, []);
-
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
-      {/* Soft top-edge gradient — gives the page atmosphere without
-          fighting whatever the app actually does. Replace freely. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[480px] bg-gradient-to-b from-primary/10 via-background to-background"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-32 left-1/2 -z-10 h-[420px] w-[840px] -translate-x-1/2 rounded-full bg-primary/20 blur-3xl"
-      />
+    <BrowserRouter>
+      <Layout>
+        <Routes>
+          <Route path="/" element={<Navigate to="/clients" replace />} />
 
-      <main className="container mx-auto max-w-3xl px-6 py-24 animate-fade-in">
-        <Badge variant="secondary" className="mb-6 gap-1.5">
-          <Sparkles className="h-3 w-3" />
-          Studio starter
-        </Badge>
+          {/* Clients */}
+          <Route path="/clients" element={<ClientList />} />
+          <Route path="/clients/new" element={<ClientForm />} />
+          <Route path="/clients/:id" element={<ClientDetail />} />
+          <Route path="/clients/:id/edit" element={<ClientForm />} />
 
-        <h1 className="bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent">
-          Your app starts here.
-        </h1>
-
-        <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-          React + FastAPI + a database, pre-wired and ready. Tell Studio
-          what to build and it'll replace this page with the real thing.
-        </p>
-
-        <div className="mt-10">
-          <Card>
-            <CardHeader>
-              <CardTitle>Backend handshake</CardTitle>
-              <CardDescription>
-                The frontend pings <code className="rounded bg-muted px-1.5 py-0.5 text-xs">/api/hello</code> and the
-                backend counts the visit in the database.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {error ? (
-                <p className="text-sm font-medium text-destructive">Error: {error}</p>
-              ) : data ? (
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-2xl font-semibold tracking-tight">
-                      {data.message}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Visited <span className="font-medium text-foreground">{data.count}</span>{' '}
-                      {data.count === 1 ? 'time' : 'times'}
-                    </p>
-                  </div>
-                  <Button variant="outline" size="sm" className="shrink-0">
-                    Refresh <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">Loading…</p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </main>
-    </div>
+          {/* Commandes */}
+          <Route path="/commandes" element={<CommandeList />} />
+          <Route path="/commandes/new" element={<CommandeForm />} />
+          <Route path="/commandes/:id" element={<CommandeDetail />} />
+        </Routes>
+      </Layout>
+    </BrowserRouter>
   );
 }
