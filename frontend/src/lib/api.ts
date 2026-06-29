@@ -320,6 +320,75 @@ export type VenteLot = {
   origine_id: string;
 };
 
+// ─── Types Phase 10 — Représentants & Commissions ─────────────────────────
+
+export type Representant = {
+  id?: string;
+  code: string;
+  nom: string;
+  telephone: string;
+  email: string;
+  adresse: string;
+  table_calcul_code: string;
+  actif: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type LigneCommission = {
+  type: 'article' | 'global';
+  article_code: string;
+  article_designation: string;
+  de: number;
+  a: number;
+  pourcentage: number;
+  fixe: number;
+  ligne: number;
+};
+
+export type TableCommission = {
+  id?: string;
+  code: string;
+  designation: string;
+  inclure_transport: boolean;
+  lignes: LigneCommission[];
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type CommissionDetail = {
+  article_code: string;
+  designation: string;
+  montant_ht: number;
+  montant_commission: number;
+};
+
+export type CommissionCalculee = {
+  facture_id: string;
+  numero: string;
+  date_emission: string;
+  client_nom: string;
+  code_representant: string;
+  nom_representant: string;
+  table_commission_code: string;
+  table_commission_lib?: string;
+  total_ht: number;
+  montant_commission: number;
+  details: CommissionDetail[];
+};
+
+export type PaiementCommission = {
+  id: string;
+  code_representant: string;
+  nom_representant: string;
+  date_paiement: string;
+  designation: string;
+  montant_total: number;
+  facture_ids: string[];
+  nb_factures: number;
+  created_at?: string;
+};
+
 // ─── Fetch helper ─────────────────────────────────────────────────────────────
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -464,5 +533,53 @@ export const api = {
       request<void>(`/api/lots/${encodeURIComponent(code_lot)}`, { method: 'DELETE' }),
     ventes: (code_lot: string) =>
       request<VenteLot[]>(`/api/lots/${encodeURIComponent(code_lot)}/ventes`),
+  },
+
+  // ─── Représentants — Phase 10 ────────────────────────────────────────────
+  representants: {
+    list: (q = '') => request<Representant[]>(`/api/representants${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    get: (code: string) => request<Representant>(`/api/representants/${encodeURIComponent(code)}`),
+    create: (body: Partial<Representant>) =>
+      request<Representant>('/api/representants', { method: 'POST', body: JSON.stringify(body) }),
+    update: (code: string, body: Partial<Representant>) =>
+      request<Representant>(`/api/representants/${encodeURIComponent(code)}`, { method: 'PUT', body: JSON.stringify(body) }),
+    delete: (code: string) =>
+      request<void>(`/api/representants/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  },
+
+  // ─── Tables de commission — Phase 10 ─────────────────────────────────────
+  tablesCommission: {
+    list: (q = '') => request<TableCommission[]>(`/api/tables-commission${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    get: (code: string) => request<TableCommission>(`/api/tables-commission/${encodeURIComponent(code)}`),
+    create: (body: Partial<TableCommission>) =>
+      request<TableCommission>('/api/tables-commission', { method: 'POST', body: JSON.stringify(body) }),
+    update: (code: string, body: Partial<TableCommission>) =>
+      request<TableCommission>(`/api/tables-commission/${encodeURIComponent(code)}`, { method: 'PUT', body: JSON.stringify(body) }),
+    delete: (code: string) =>
+      request<void>(`/api/tables-commission/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  },
+
+  // ─── Commissions — Phase 10 ───────────────────────────────────────────────
+  commissions: {
+    calculer: (params: { code_representant?: string; date_debut?: string; date_fin?: string }) => {
+      const qs = new URLSearchParams();
+      if (params.code_representant) qs.set('code_representant', params.code_representant);
+      if (params.date_debut)        qs.set('date_debut', params.date_debut);
+      if (params.date_fin)          qs.set('date_fin', params.date_fin);
+      return request<CommissionCalculee[]>(`/api/commissions/calculer?${qs}`);
+    },
+    listPaiements: (code_representant = '') =>
+      request<{ total: number; items: PaiementCommission[] }>(
+        `/api/commissions${code_representant ? `?code_representant=${encodeURIComponent(code_representant)}` : ''}`
+      ),
+    creerPaiement: (body: {
+      code_representant: string;
+      nom_representant?: string;
+      date_paiement: string;
+      designation?: string;
+      facture_ids: string[];
+    }) => request<PaiementCommission>('/api/commissions', { method: 'POST', body: JSON.stringify(body) }),
+    getPaiement: (id: string) => request<PaiementCommission>(`/api/commissions/${id}`),
+    supprimerPaiement: (id: string) => request<void>(`/api/commissions/${id}`, { method: 'DELETE' }),
   },
 };

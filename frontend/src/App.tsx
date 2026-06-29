@@ -29,6 +29,12 @@ import Statistiques from '@/pages/statistiques/Statistiques';
 // Phase 8
 import LotList from '@/pages/lots/LotList';
 
+// Phase 10
+import RepresentantList from '@/pages/representants/RepresentantList';
+import RepresentantForm from '@/pages/representants/RepresentantForm';
+import TableCommissionList from '@/pages/commissions/TableCommissionList';
+import CalculCommissions from '@/pages/commissions/CalculCommissions';
+
 // Phase 9
 import FamilleArticleList from '@/pages/familles/FamilleArticleList';
 import FamilleClientList from '@/pages/familles/FamilleClientList';
@@ -156,6 +162,13 @@ export default function App() {
           <Route path="/familles-clients" element={<FamilleClientList />} />
           <Route path="/tarifs" element={<TypeTarifList />} />
           <Route path="/tarifs/maj" element={<MajTarifs />} />
+
+          {/* Représentants & Commissions — Phase 10 */}
+          <Route path="/representants" element={<RepresentantList />} />
+          <Route path="/representants/new" element={<RepresentantForm />} />
+          <Route path="/representants/:code/edit" element={<RepresentantForm />} />
+          <Route path="/commissions" element={<CalculCommissions />} />
+          <Route path="/commissions/tables" element={<TableCommissionList />} />
 
           {/* Lots & Traçabilité — Phase 8 */}
           <Route path="/lots" element={<LotList />} />

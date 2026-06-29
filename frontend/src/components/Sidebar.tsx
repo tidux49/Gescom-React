@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, ShoppingCart, FileText, Bell,
   Package, Truck, ShoppingBag, Menu, X, Settings, ClipboardList, BarChart3, Wallet,
-  PackageCheck, Layers, ReceiptText, Package2, Layers2, UsersRound, Tag,
+  PackageCheck, Layers, ReceiptText, Package2, Layers2, UsersRound, Tag, UserCheck, Euro,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +29,8 @@ const NAV_ACHATS = [
 ];
 
 const NAV_PARAMS = [
+  { to: '/representants',     label: 'Représentants', icon: UserCheck },
+  { to: '/commissions',       label: 'Commissions',   icon: Euro },
   { to: '/familles-articles', label: 'Fam. articles', icon: Layers2 },
   { to: '/familles-clients',  label: 'Fam. clients',  icon: UsersRound },
   { to: '/tarifs',            label: 'Grilles de tarifs', icon: Tag },
