@@ -519,10 +519,11 @@ Miroir de `FEN_TRANSFERT_COMPTA_NEW.wdw` (PL_PREP_ENVOI, PL_VENTE_REMISE, PL_ENC
 | Backend — Calcul & Paiements commissions (Phase 10) | `test_commissions.py` | 30 |
 | Backend — Grand Livre (Phase 11) | `test_grand_livre.py` | 16 |
 | Backend — Remises en banque (Phase 11) | `test_remises_banque.py` | 29 |
+| Backend — Export comptable (Phase 12) | `test_export_compta.py` | 36 |
 | Frontend — API helpers | `api.test.ts` | 1 |
 | Frontend — ClientList | `ClientList.test.tsx` | 2 |
 | Frontend — LotList | `LotList.test.tsx` | 1 |
-| **TOTAL** | **23 fichiers** | **163 tests** |
+| **TOTAL** | **24 fichiers** | **199 tests** |
 
 ---
 
