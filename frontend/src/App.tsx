@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Sidebar } from '@/components/Sidebar';
+import { Sidebar, MobileNav } from '@/components/Sidebar';
 
 import Dashboard from '@/pages/dashboard/Dashboard';
 import ClientList from '@/pages/clients/ClientList';
@@ -23,11 +23,19 @@ import NiveauxConfig from '@/pages/relances/NiveauxConfig';
 
 function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex min-h-screen bg-background">
+      {/* Sidebar desktop — sticky, hauteur écran */}
       <Sidebar />
-      <main className="flex-1 overflow-y-auto">
-        {children}
-      </main>
+
+      {/* Colonne principale */}
+      <div className="flex flex-1 flex-col min-w-0">
+        {/* Barre top sur mobile uniquement */}
+        <MobileNav />
+
+        <main className="flex-1 min-w-0">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

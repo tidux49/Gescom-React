@@ -135,36 +135,38 @@ export default function CommandeDetail() {
           <CardHeader><CardTitle>Lignes de commande</CardTitle></CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm min-w-[500px]">
                 <thead>
                   <tr className="border-b text-xs text-muted-foreground">
-                    <th className="py-2 text-left font-medium">Référence</th>
+                    <th className="py-2 text-left font-medium hidden sm:table-cell w-24">Réf.</th>
                     <th className="py-2 text-left font-medium">Désignation</th>
-                    <th className="py-2 text-right font-medium">Qté</th>
-                    <th className="py-2 text-right font-medium">PU HT</th>
-                    <th className="py-2 text-right font-medium">Rem%</th>
-                    <th className="py-2 text-right font-medium">TVA%</th>
-                    <th className="py-2 text-right font-medium">Montant HT</th>
-                    <th className="py-2 text-right font-medium">Total TTC</th>
+                    <th className="py-2 text-right font-medium w-20">Qté</th>
+                    <th className="py-2 text-right font-medium w-24 hidden md:table-cell">PU HT</th>
+                    <th className="py-2 text-right font-medium w-16 hidden lg:table-cell">Rem%</th>
+                    <th className="py-2 text-right font-medium w-14 hidden lg:table-cell">TVA%</th>
+                    <th className="py-2 text-right font-medium w-28 hidden md:table-cell">Mnt HT</th>
+                    <th className="py-2 text-right font-medium w-28">Total TTC</th>
                   </tr>
                 </thead>
                 <tbody>
                   {commande.lignes.map((lg, i) => (
                     <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
-                      <td className="py-2.5 font-mono text-xs text-muted-foreground">{lg.reference || '—'}</td>
-                      <td className="py-2.5 font-medium">{lg.designation}</td>
-                      <td className="py-2.5 text-right tabular-nums">{lg.quantite} {lg.unite}</td>
-                      <td className="py-2.5 text-right tabular-nums">
+                      <td className="py-2.5 font-mono text-xs text-muted-foreground whitespace-nowrap hidden sm:table-cell">{lg.reference || '—'}</td>
+                      <td className="py-2.5 font-medium">
+                        <span className="line-clamp-2">{lg.designation}</span>
+                      </td>
+                      <td className="py-2.5 text-right tabular-nums whitespace-nowrap">{lg.quantite} {lg.unite}</td>
+                      <td className="py-2.5 text-right tabular-nums whitespace-nowrap hidden md:table-cell">
                         {lg.prix_unitaire_ht.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
                       </td>
-                      <td className="py-2.5 text-right tabular-nums text-muted-foreground">
+                      <td className="py-2.5 text-right tabular-nums text-muted-foreground whitespace-nowrap hidden lg:table-cell">
                         {lg.remise_pct ? `${lg.remise_pct}%` : '—'}
                       </td>
-                      <td className="py-2.5 text-right tabular-nums text-muted-foreground">{lg.taux_tva}%</td>
-                      <td className="py-2.5 text-right tabular-nums font-medium">
+                      <td className="py-2.5 text-right tabular-nums text-muted-foreground whitespace-nowrap hidden lg:table-cell">{lg.taux_tva}%</td>
+                      <td className="py-2.5 text-right tabular-nums font-medium whitespace-nowrap hidden md:table-cell">
                         {(lg.montant_ht ?? 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
                       </td>
-                      <td className="py-2.5 text-right tabular-nums font-semibold">
+                      <td className="py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">
                         {(lg.montant_ttc ?? 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
                       </td>
                     </tr>

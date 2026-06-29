@@ -100,7 +100,7 @@ export default function ArticleList() {
 
       {/* KPIs */}
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { label: 'Articles actifs', value: stats.actifs, icon: Package, color: 'text-primary' },
             { label: 'Stock bas / rupture', value: stats.stock_bas, icon: AlertTriangle, color: 'text-destructive' },
@@ -170,30 +170,32 @@ export default function ArticleList() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm min-w-[540px]">
                 <thead>
                   <tr className="border-b bg-muted/40">
-                    <th className="text-left px-4 py-3 font-medium text-muted-foreground">Code</th>
+                    <th className="text-left px-4 py-3 font-medium text-muted-foreground w-24">Code</th>
                     <th className="text-left px-4 py-3 font-medium text-muted-foreground">Désignation</th>
-                    <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Famille</th>
-                    <th className="text-right px-4 py-3 font-medium text-muted-foreground">PV HT</th>
-                    <th className="text-right px-4 py-3 font-medium text-muted-foreground">Stock</th>
-                    <th className="text-center px-4 py-3 font-medium text-muted-foreground">État</th>
-                    <th className="px-4 py-3" />
+                    <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell w-32">Famille</th>
+                    <th className="text-right px-4 py-3 font-medium text-muted-foreground w-24">PV HT</th>
+                    <th className="text-right px-4 py-3 font-medium text-muted-foreground w-24">Stock</th>
+                    <th className="text-center px-4 py-3 font-medium text-muted-foreground w-24">État</th>
+                    <th className="px-4 py-3 w-24" />
                   </tr>
                 </thead>
                 <tbody>
                   {articles.map(a => (
                     <tr key={a.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{a.code}</td>
-                      <td className="px-4 py-3 font-medium">{a.designation}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground truncate max-w-[80px]">{a.code}</td>
+                      <td className="px-4 py-3 font-medium">
+                        <span className="line-clamp-1">{a.designation}</span>
+                      </td>
                       <td className="px-4 py-3 hidden md:table-cell">
                         {a.famille_libelle ? (
-                          <Badge variant="outline" className="text-xs">{a.famille_libelle}</Badge>
+                          <Badge variant="outline" className="text-xs truncate max-w-[120px] block">{a.famille_libelle}</Badge>
                         ) : '—'}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-xs">{fmt(a.prix_vente_ht)} €</td>
-                      <td className="px-4 py-3 text-right font-mono">
+                      <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap">{fmt(a.prix_vente_ht)} €</td>
+                      <td className="px-4 py-3 text-right font-mono whitespace-nowrap">
                         <span className={cn(
                           a.stock_actuel <= 0 ? 'text-destructive' :
                           a.stock_min > 0 && a.stock_actuel < a.stock_min ? 'text-orange-600' : ''

@@ -217,15 +217,16 @@ export default function CommandeAchatDetail() {
       <Card>
         <CardHeader><CardTitle className="text-base">Lignes de commande</CardTitle></CardHeader>
         <CardContent className="p-0">
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[540px]">
             <thead>
               <tr className="border-b bg-muted/40">
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground">Article</th>
-                <th className="text-right px-4 py-3 font-medium text-muted-foreground">Qté cmdée</th>
-                <th className="text-right px-4 py-3 font-medium text-muted-foreground">Qté reçue</th>
-                <th className="text-right px-4 py-3 font-medium text-muted-foreground">PA HT</th>
-                <th className="text-right px-4 py-3 font-medium text-muted-foreground">Total HT</th>
-                <th className="text-right px-4 py-3 font-medium text-muted-foreground">Total TTC</th>
+                <th className="text-right px-4 py-3 font-medium text-muted-foreground w-28">Qté cmdée</th>
+                <th className="text-right px-4 py-3 font-medium text-muted-foreground w-28">Qté reçue</th>
+                <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden md:table-cell w-24">PA HT</th>
+                <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden md:table-cell w-24">Total HT</th>
+                <th className="text-right px-4 py-3 font-medium text-muted-foreground w-28">Total TTC</th>
               </tr>
             </thead>
             <tbody>
@@ -234,23 +235,24 @@ export default function CommandeAchatDetail() {
                 return (
                   <tr key={i} className="border-b last:border-0">
                     <td className="px-4 py-3">
-                      <div className="font-medium">{l.designation}</div>
+                      <div className="font-medium line-clamp-1">{l.designation}</div>
                       {l.article_code && <div className="text-xs text-muted-foreground font-mono">{l.article_code}</div>}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono">{l.qte_commandee} {l.unite}</td>
-                    <td className="px-4 py-3 text-right font-mono">
+                    <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap">{l.qte_commandee} {l.unite}</td>
+                    <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap">
                       <span className={complet ? 'text-green-600 font-medium' : l.qte_recue > 0 ? 'text-orange-600' : 'text-muted-foreground'}>
                         {l.qte_recue} {l.unite}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs">{fmt(l.prix_achat_ht)} €</td>
-                    <td className="px-4 py-3 text-right font-mono text-xs">{fmt(l.montant_ht)} €</td>
-                    <td className="px-4 py-3 text-right font-mono font-medium">{fmt(l.montant_ttc)} €</td>
+                    <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap hidden md:table-cell">{fmt(l.prix_achat_ht)} €</td>
+                    <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap hidden md:table-cell">{fmt(l.montant_ht)} €</td>
+                    <td className="px-4 py-3 text-right font-mono font-medium whitespace-nowrap">{fmt(l.montant_ttc)} €</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          </div>
           <div className="px-4 py-3 border-t bg-muted/20 space-y-1 text-sm">
             <div className="flex justify-between text-muted-foreground">
               <span>Total HT</span><span className="font-mono">{fmt(commande.total_ht)} €</span>

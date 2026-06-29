@@ -82,11 +82,12 @@ export default function CommandeAchatList() {
                 { value: 'brouillon', label: 'Brouillon' },
                 { value: 'confirmee', label: 'Confirmée' },
                 { value: 'en_livraison', label: 'En livraison' },
-                { value: 'receptionnee', label: 'Réceptionnée' },
+                { value: 'receptionnee', label: 'Réceptionné' },
               ].map(opt => (
                 <Button key={opt.value} size="sm"
                   variant={statut === opt.value ? 'default' : 'outline'}
                   onClick={() => setStatut(opt.value)}
+                  className="whitespace-nowrap"
                 >
                   {opt.label}
                 </Button>
@@ -111,16 +112,16 @@ export default function CommandeAchatList() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm min-w-[520px]">
                 <thead>
                   <tr className="border-b bg-muted/40">
-                    <th className="text-left px-4 py-3 font-medium text-muted-foreground">Référence</th>
+                    <th className="text-left px-4 py-3 font-medium text-muted-foreground w-32">Référence</th>
                     <th className="text-left px-4 py-3 font-medium text-muted-foreground">Fournisseur</th>
-                    <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Date</th>
-                    <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Livraison prév.</th>
-                    <th className="text-right px-4 py-3 font-medium text-muted-foreground">Total TTC</th>
-                    <th className="text-center px-4 py-3 font-medium text-muted-foreground">Statut</th>
-                    <th className="px-4 py-3" />
+                    <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell w-28">Date</th>
+                    <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden lg:table-cell w-28">Livraison</th>
+                    <th className="text-right px-4 py-3 font-medium text-muted-foreground w-28">Total TTC</th>
+                    <th className="text-center px-4 py-3 font-medium text-muted-foreground w-32">Statut</th>
+                    <th className="px-4 py-3 w-20" />
                   </tr>
                 </thead>
                 <tbody>
@@ -129,14 +130,16 @@ export default function CommandeAchatList() {
                     const Icon = s.icon;
                     return (
                       <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                        <td className="px-4 py-3 font-mono text-xs font-medium">{c.reference}</td>
-                        <td className="px-4 py-3 font-medium">{c.fournisseur_nom}</td>
-                        <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{fmtDate(c.date_commande)}</td>
-                        <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{fmtDate(c.date_livraison_prevue)}</td>
-                        <td className="px-4 py-3 text-right font-mono font-semibold">{fmt(c.total_ttc)} €</td>
+                        <td className="px-4 py-3 font-mono text-xs font-medium whitespace-nowrap">{c.reference}</td>
+                        <td className="px-4 py-3 font-medium">
+                          <span className="line-clamp-1">{c.fournisseur_nom}</span>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground hidden md:table-cell whitespace-nowrap text-xs">{fmtDate(c.date_commande)}</td>
+                        <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell whitespace-nowrap text-xs">{fmtDate(c.date_livraison_prevue)}</td>
+                        <td className="px-4 py-3 text-right font-mono font-semibold whitespace-nowrap">{fmt(c.total_ttc)} €</td>
                         <td className="px-4 py-3 text-center">
-                          <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', s.color)}>
-                            <Icon className="h-3 w-3" />{s.label}
+                          <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', s.color)}>
+                            <Icon className="h-3 w-3 shrink-0" />{s.label}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right">

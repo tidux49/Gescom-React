@@ -85,35 +85,48 @@ export default function FournisseurList() {
           ) : (
             <div className="divide-y">
               {fournisseurs.map(f => (
-                <div key={f.id} className="flex items-center justify-between px-5 py-4 hover:bg-muted/30 transition-colors">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                      <Truck className="h-4 w-4 text-primary" />
+                <div key={f.id} className="flex items-center gap-3 px-4 py-4 hover:bg-muted/30 transition-colors">
+                  {/* Avatar */}
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                    <Truck className="h-4 w-4 text-primary" />
+                  </div>
+
+                  {/* Infos — flex-1 + min-w-0 pour que truncate fonctionne */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-medium truncate">{f.nom}</span>
+                      <span className="text-xs font-mono text-muted-foreground shrink-0">{f.code}</span>
+                      {!f.actif && <Badge variant="outline" className="text-xs text-muted-foreground shrink-0">Inactif</Badge>}
+                      {f.categorie && <Badge variant="secondary" className="text-xs shrink-0">{f.categorie}</Badge>}
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium truncate">{f.nom}</span>
-                        <span className="text-xs font-mono text-muted-foreground">{f.code}</span>
-                        {!f.actif && <Badge variant="outline" className="text-xs text-muted-foreground">Inactif</Badge>}
-                        {f.categorie && <Badge variant="secondary" className="text-xs">{f.categorie}</Badge>}
-                      </div>
-                      <div className="flex items-center gap-4 mt-0.5 text-xs text-muted-foreground">
-                        {f.ville && <span>{f.ville}</span>}
-                        {f.telephone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{f.telephone}</span>}
-                        {f.email && <span className="flex items-center gap-1 truncate"><Mail className="h-3 w-3" />{f.email}</span>}
-                      </div>
+                    <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
+                      {f.ville && <span className="truncate">{f.ville}</span>}
+                      {f.telephone && (
+                        <span className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+                          <Phone className="h-3 w-3" />{f.telephone}
+                        </span>
+                      )}
+                      {f.email && (
+                        <span className="flex items-center gap-1 min-w-0">
+                          <Mail className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{f.email}</span>
+                        </span>
+                      )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 ml-4">
+
+                  {/* Actions — shrink-0 pour ne jamais être compressé */}
+                  <div className="flex items-center gap-2 shrink-0">
                     {f.delai_livraison_jours > 0 && (
-                      <span className="text-xs text-muted-foreground hidden sm:block">{f.delai_livraison_jours}j délai</span>
+                      <span className="text-xs text-muted-foreground hidden sm:block whitespace-nowrap">{f.delai_livraison_jours}j</span>
                     )}
                     <Link to={`/fournisseurs/${f.id}/edit`}>
                       <Button variant="outline" size="sm">Modifier</Button>
                     </Link>
                     <Link to={`/commandes-achat/new?fournisseur_id=${f.id}&fournisseur_nom=${encodeURIComponent(f.nom)}`}>
-                      <Button size="sm" variant="ghost">
-                        <ShoppingBag className="h-4 w-4 mr-1" />Commander
+                      <Button size="sm" variant="ghost" className="hidden sm:flex">
+                        <ShoppingBag className="h-4 w-4 sm:mr-1" />
+                        <span className="hidden sm:inline">Commander</span>
                       </Button>
                     </Link>
                   </div>

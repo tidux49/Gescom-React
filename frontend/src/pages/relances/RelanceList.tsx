@@ -125,7 +125,7 @@ export default function RelanceList() {
 
       {/* KPIs */}
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { label: `Niveau 1 (+${stats.delais.n1}j)`, value: stats.niveau_1, color: 'text-yellow-600', bg: 'bg-yellow-50' },
             { label: `Niveau 2 (+${stats.delais.n2}j)`, value: stats.niveau_2, color: 'text-orange-600', bg: 'bg-orange-50' },
@@ -171,17 +171,17 @@ export default function RelanceList() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm min-w-[560px]">
                 <thead>
                   <tr className="border-b bg-muted/40">
-                    <th className="text-left px-4 py-3 font-medium text-muted-foreground">Facture</th>
+                    <th className="text-left px-4 py-3 font-medium text-muted-foreground w-28">Facture</th>
                     <th className="text-left px-4 py-3 font-medium text-muted-foreground">Client</th>
-                    <th className="text-center px-4 py-3 font-medium text-muted-foreground">Échéance</th>
-                    <th className="text-center px-4 py-3 font-medium text-muted-foreground">Retard</th>
-                    <th className="text-right px-4 py-3 font-medium text-muted-foreground">Montant dû</th>
-                    <th className="text-center px-4 py-3 font-medium text-muted-foreground">Niveau</th>
-                    <th className="text-center px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Dernière relance</th>
-                    <th className="px-4 py-3" />
+                    <th className="text-center px-4 py-3 font-medium text-muted-foreground hidden sm:table-cell w-28">Échéance</th>
+                    <th className="text-center px-4 py-3 font-medium text-muted-foreground w-20">Retard</th>
+                    <th className="text-right px-4 py-3 font-medium text-muted-foreground w-28">Montant dû</th>
+                    <th className="text-center px-4 py-3 font-medium text-muted-foreground w-20">Niv.</th>
+                    <th className="text-center px-4 py-3 font-medium text-muted-foreground hidden lg:table-cell w-36">Dern. relance</th>
+                    <th className="px-4 py-3 w-28" />
                   </tr>
                 </thead>
                 <tbody>
@@ -190,35 +190,37 @@ export default function RelanceList() {
                     return (
                       <tr key={imp.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                         <td className="px-4 py-3">
-                          <Link to={`/factures`} className="font-mono text-xs text-primary hover:underline">
+                          <Link to={`/factures`} className="font-mono text-xs text-primary hover:underline whitespace-nowrap">
                             {imp.numero}
                           </Link>
                         </td>
-                        <td className="px-4 py-3 font-medium">{imp.client_nom}</td>
-                        <td className="px-4 py-3 text-center text-muted-foreground text-xs">{fmtDate(imp.date_echeance)}</td>
+                        <td className="px-4 py-3 font-medium">
+                          <span className="line-clamp-1">{imp.client_nom}</span>
+                        </td>
+                        <td className="px-4 py-3 text-center text-muted-foreground text-xs hidden sm:table-cell whitespace-nowrap">{fmtDate(imp.date_echeance)}</td>
                         <td className="px-4 py-3 text-center">
                           <span className={cn(
-                            'font-semibold',
+                            'font-semibold whitespace-nowrap text-xs',
                             imp.jours_retard > 60 ? 'text-red-600' :
                             imp.jours_retard > 30 ? 'text-orange-600' : 'text-yellow-600'
                           )}>
                             +{imp.jours_retard}j
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right font-mono font-semibold">
+                        <td className="px-4 py-3 text-right font-mono font-semibold text-xs whitespace-nowrap">
                           {fmt(imp.montant_restant ?? imp.total_ttc)} €
                         </td>
                         <td className="px-4 py-3 text-center">
                           {niveau > 0 ? (
                             <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', NIVEAUX_COLORS[niveau])}>
-                              <AlertTriangle className="h-3 w-3" />
+                              <AlertTriangle className="h-3 w-3 shrink-0" />
                               N{niveau}
                             </span>
                           ) : <span className="text-muted-foreground text-xs">—</span>}
                         </td>
-                        <td className="px-4 py-3 text-center text-xs text-muted-foreground hidden md:table-cell">
+                        <td className="px-4 py-3 text-center text-xs text-muted-foreground hidden lg:table-cell">
                           {imp.derniere_relance?.date
-                            ? `${fmtDate(imp.derniere_relance.date)} · N${imp.derniere_relance.niveau}`
+                            ? <span className="whitespace-nowrap">{fmtDate(imp.derniere_relance.date)} · N{imp.derniere_relance.niveau}</span>
                             : <span className="italic">Jamais</span>}
                         </td>
                         <td className="px-4 py-3 text-right">

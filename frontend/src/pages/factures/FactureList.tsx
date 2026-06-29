@@ -157,10 +157,10 @@ export default function FactureList() {
               </div>
               <div>
                 <h1 className="text-2xl font-semibold tracking-tight">Factures</h1>
-                <p className="text-sm text-muted-foreground">
-                  {loading ? '…' : `${total} facture${total !== 1 ? 's' : ''}`}
+                <p className="text-sm text-muted-foreground flex flex-wrap items-center gap-x-1">
+                  <span>{loading ? '…' : `${total} facture${total !== 1 ? 's' : ''}`}</span>
                   {totalImpaye > 0 && (
-                    <span className="ml-2 text-destructive font-medium">
+                    <span className="text-destructive font-medium whitespace-nowrap">
                       · {totalImpaye.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} impayés
                     </span>
                   )}
@@ -262,12 +262,12 @@ export default function FactureList() {
                       )}
                     </div>
 
-                    {/* Montant */}
-                    <div className="shrink-0 text-right">
-                      <div className="text-sm font-bold">
+                    {/* Montant — masqué sur très petit écran pour éviter l'écrasement du texte */}
+                    <div className="hidden sm:block shrink-0 text-right">
+                      <div className="text-sm font-bold whitespace-nowrap">
                         {f.total_ttc.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-xs text-muted-foreground whitespace-nowrap">
                         HT {f.total_ht.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
                       </div>
                     </div>
