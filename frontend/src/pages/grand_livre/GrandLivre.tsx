@@ -72,11 +72,11 @@ export default function GrandLivre() {
     setError('');
     setLoading(true);
     try {
-      const qs = new URLSearchParams();
-      if (clientId) qs.set('client_id', clientId);
-      if (dateDeb)  qs.set('date_debut', dateDeb);
-      if (dateFin)  qs.set('date_fin',   dateFin);
-      const data = await api.request<GrandLivreResult>(`/api/grand-livre?${qs}`);
+      const data = await api.grandLivre.get({
+        client_id:  clientId  || undefined,
+        date_debut: dateDeb   || undefined,
+        date_fin:   dateFin   || undefined,
+      }) as GrandLivreResult;
       setResult(data);
     } catch (e: any) {
       setError(e.message || 'Erreur');

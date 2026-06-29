@@ -43,7 +43,7 @@ export default function RemiseBanqueDetail() {
 
   useEffect(() => {
     if (!id) return;
-    api.request<RemiseBanque>(`/api/remises-banque/${id}`)
+    (api.remisesBanque.get(id) as Promise<RemiseBanque>)
       .then(setRemise)
       .finally(() => setLoading(false));
   }, [id]);
@@ -52,7 +52,7 @@ export default function RemiseBanqueDetail() {
     if (!remise) return;
     if (!confirm(`Supprimer la remise ${remise.numero} ?`)) return;
     try {
-      await api.request<void>(`/api/remises-banque/${remise.id}`, { method: 'DELETE' });
+      await api.remisesBanque.delete(remise.id);
       navigate('/remises-banque');
     } catch (e: any) {
       alert(e.message || 'Erreur lors de la suppression');

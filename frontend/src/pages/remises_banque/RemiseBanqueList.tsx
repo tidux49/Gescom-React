@@ -45,13 +45,11 @@ export default function RemiseBanqueList() {
   const charger = async () => {
     setLoading(true);
     try {
-      const qs = new URLSearchParams();
-      if (filtreMp)  qs.set('mode_paiement', filtreMp);
-      if (filtreDeb) qs.set('date_debut', filtreDeb);
-      if (filtreFin) qs.set('date_fin', filtreFin);
-      const data = await api.request<{ total: number; items: RemiseBanque[] }>(
-        `/api/remises-banque?${qs}`
-      );
+      const data = await api.remisesBanque.list({
+        mode_paiement: filtreMp  || undefined,
+        date_debut:    filtreDeb || undefined,
+        date_fin:      filtreFin || undefined,
+      }) as { total: number; items: RemiseBanque[] };
       setRemises(data.items);
       setTotal(data.total);
     } finally {
@@ -64,7 +62,7 @@ export default function RemiseBanqueList() {
   const supprimer = async (id: string, numero: string) => {
     if (!confirm(`Supprimer la remise ${numero} ?`)) return;
     try {
-      await api.request<void>(`/api/remises-banque/${id}`, { method: 'DELETE' });
+      await api.remisesBanque.delete(id);
       charger();
     } catch (e: any) {
       alert(e.message || 'Erreur lors de la suppression');

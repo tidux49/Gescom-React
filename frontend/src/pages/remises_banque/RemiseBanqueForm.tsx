@@ -78,11 +78,11 @@ export default function RemiseBanqueForm() {
     setLoading(true);
     setSelection(new Set());
     try {
-      const qs = new URLSearchParams();
-      if (modePaiement) qs.set('mode_paiement', modePaiement);
-      if (dateDeb)      qs.set('date_debut', dateDeb);
-      if (dateFin)      qs.set('date_fin', dateFin);
-      const data = await api.request<EncDisponible[]>(`/api/remises-banque/disponibles?${qs}`);
+      const data = await api.remisesBanque.disponibles({
+        mode_paiement: modePaiement || undefined,
+        date_debut:    dateDeb      || undefined,
+        date_fin:      dateFin      || undefined,
+      }) as EncDisponible[];
       setDisponibles(data);
     } catch (e: any) {
       setError(e.message || 'Erreur');
@@ -124,17 +124,13 @@ export default function RemiseBanqueForm() {
     setError('');
     setSaving(true);
     try {
-      const payload = {
+      const created = await api.remisesBanque.create({
         banque:           banque.trim().toUpperCase(),
         mode_paiement:    modePaiement,
         date_remise:      dateRemise,
         libelle:          libelle.trim(),
         encaissement_ids: [...selection],
-      };
-      const created = await api.request<{ id: string; numero: string }>(
-        '/api/remises-banque',
-        { method: 'POST', body: JSON.stringify(payload) }
-      );
+      }) as { id: string; numero: string };
       navigate(`/remises-banque/${created.id}`);
     } catch (e: any) {
       setError(e.message || 'Erreur lors de la création');
