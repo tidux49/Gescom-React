@@ -1,4 +1,4 @@
-# Référence des tests unitaires — GestionCo (Phases 1 à 10)
+# Référence des tests unitaires — GestionCo (Phases 1 à 11)
 
 > **Note** : Les tests ne font pas partie du code de production.
 > - Backend : `backend/tests/` n'est jamais copié dans l'image Docker (le `Dockerfile` ne copie que `backend/app/`).
@@ -306,6 +306,96 @@ docker compose -f docker-compose.test.yml run --rm frontend-test
 
 ---
 
+### Phase 11 — Grand Livre · `test_grand_livre.py`
+
+> Couvre `GET /api/grand-livre` : lignes DEBIT (factures), CREDIT (encaissements + avoirs), solde progressif, filtres et tri.
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 119 | `test_grand_livre_vide` | Vérifie que `GET /api/grand-livre` sur base vide retourne `nb_lignes=0`, `solde_final=0.0` et `lignes=[]`. |
+| 120 | `test_grand_livre_structure_reponse` | Vérifie que la réponse contient bien les clés `client_id`, `date_debut`, `date_fin`, `solde_final`, `nb_lignes`, `lignes`. |
+| 121 | `test_grand_livre_facture_debit` | Une facture active génère une ligne `type="facture"` avec `debit=total_ttc` et `credit=0`. |
+| 122 | `test_grand_livre_facture_annulee_exclue` | Les factures avec `statut="annulee"` ne doivent pas apparaître dans le grand livre. |
+| 123 | `test_grand_livre_encaissement_credit` | Un encaissement génère une ligne `type="encaissement"` avec `credit=montant` et `debit=0`. |
+| 124 | `test_grand_livre_avoir_credit` | Un avoir actif génère une ligne `type="avoir"` avec `credit=total_ttc` et `debit=0`. |
+| 125 | `test_grand_livre_avoir_annule_exclu` | Les avoirs avec `statut="annule"` ne doivent pas apparaître dans le grand livre. |
+| 126 | `test_grand_livre_solde_progressif` | Facture 1200 € puis encaissement 600 € : solde après facture = 1200, solde après encaissement = 600. |
+| 127 | `test_grand_livre_solde_final_crediteur` | Quand l'encaissement dépasse la facture, le `solde_final` est négatif (créditeur). |
+| 128 | `test_grand_livre_tri_meme_date` | À la même date, les factures (DEBIT, priorité 0) apparaissent avant les encaissements (CREDIT, priorité 1) — miroir du tri WLangage. |
+| 129 | `test_grand_livre_filtre_client_id` | Le filtre `?client_id=CLI01` ne retourne que les lignes du client demandé. |
+| 130 | `test_grand_livre_filtre_date_debut` | Le filtre `?date_debut=` exclut les mouvements antérieurs à la date. |
+| 131 | `test_grand_livre_filtre_date_fin` | Le filtre `?date_fin=` exclut les mouvements postérieurs à la date. |
+| 132 | `test_grand_livre_filtre_date_periode` | Combinaison `date_debut + date_fin` retourne uniquement les mouvements de la période. |
+| 133 | `test_grand_livre_nb_lignes_coherent` | `nb_lignes` correspond exactement à `len(lignes)` quel que soit le nombre de documents. |
+| 134 | `test_grand_livre_champs_ligne` | Chaque ligne contient tous les champs requis : `date`, `type`, `piece`, `reference`, `mode_reglement`, `num_cheque`, `debit`, `credit`, `solde`, `document_id`, `client_id`, `client_nom`. |
+
+---
+
+### Phase 11 — Remises en banque · `test_remises_banque.py`
+
+> Couvre `/api/remises-banque/disponibles`, `/api/remises-banque` (liste, création, détail, suppression) et la logique WLangage (libellé auto, numérotation, marquage/dé-marquage des encaissements, garde `transfert_compta`).
+
+#### `GET /api/remises-banque/disponibles`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 135 | `test_disponibles_vide` | Sans encaissements, la liste `/disponibles` est vide. |
+| 136 | `test_disponibles_retourne_encaissements_non_remis` | Les encaissements sans `id_remise_banque` apparaissent dans `/disponibles`. |
+| 137 | `test_disponibles_structure_champs` | Chaque élément de `/disponibles` contient les champs `id`, `reference`, `client_id`, `client_nom`, `date_encaissement`, `mode_paiement`, `reference_banque`, `montant`, `factures`. |
+| 138 | `test_disponibles_filtre_mode_paiement` | Le filtre `?mode_paiement=CHEQUE` ne retourne que les encaissements en chèque. |
+| 139 | `test_disponibles_filtre_date_debut` | Le filtre `?date_debut=` exclut les encaissements antérieurs à la date. |
+| 140 | `test_disponibles_exclut_encaissements_marques` | Un encaissement portant `id_remise_banque` n'apparaît plus dans `/disponibles`. |
+
+#### `GET /api/remises-banque` (liste)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 141 | `test_list_remises_vide` | Sans remises, retourne `{total: 0, items: []}`. |
+| 142 | `test_list_remises_structure` | Après création d'une remise, la liste contient les champs `id`, `numero`, `banque`, `date_remise`, `mode_paiement`, `libelle`, `montant_total`, `nb_encaissements`, `transfert_compta`. |
+
+#### `POST /api/remises-banque` (création)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 143 | `test_creer_remise` | Création minimale (1 encaissement) — vérifie `banque`, `mode_paiement`, `date_remise`, `montant_total`, `nb_encaissements`, `transfert_compta=False`. |
+| 144 | `test_creer_remise_numerotation` | Le numéro suit le format `REM-YYYYMM-XXXX`. |
+| 145 | `test_creer_remise_numerotation_sequentielle` | Deux remises créées reçoivent des numéros séquentiels (seq2 = seq1 + 1). |
+| 146 | `test_creer_remise_libelle_auto_cheque` | Sans libellé, le libellé auto pour chèque contient `"Remise du"` + le nom de la banque (miroir `Pl_VALIDE_REMISE_BANQUE`). |
+| 147 | `test_creer_remise_libelle_auto_especes` | Sans libellé, le libellé auto pour espèces contient `"espèces"` + le nom de la banque. |
+| 148 | `test_creer_remise_libelle_saisi_conserve` | Si un libellé est fourni, il est conservé tel quel (pas de libellé auto). |
+| 149 | `test_creer_remise_marque_encaissements` | Après création, les encaissements inclus ont `id_remise_banque` et `numero_remise` renseignés (miroir `COL_REMISE`). |
+| 150 | `test_creer_remise_encaissements_disparaissent_disponibles` | Après création, les encaissements marqués n'apparaissent plus dans `/disponibles`. |
+| 151 | `test_creer_remise_sans_encaissements_400` | Création sans aucun `encaissement_ids` → HTTP 400. |
+| 152 | `test_creer_remise_date_invalide_400` | Date de remise invalide → HTTP 400. |
+| 153 | `test_creer_remise_encaissement_deja_remis_409` | Encaissement déjà inclus dans une remise → HTTP 409 (doublon interdit, miroir WLangage). |
+| 154 | `test_creer_remise_encaissement_posterieur_400` | Encaissement dont la date est postérieure à la date de remise → HTTP 400 (miroir validation WLangage). |
+
+#### `GET /api/remises-banque/{id}` (détail)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 155 | `test_get_remise_detail` | Retourne la remise avec la liste des encaissements liés (`reference`, `montant`, etc.). |
+| 156 | `test_get_remise_detail_champs_encaissement` | Chaque encaissement du détail contient les champs `id`, `reference`, `client_nom`, `date_encaissement`, `mode_paiement`, `reference_banque`, `montant`, `factures`. |
+| 157 | `test_get_remise_introuvable_404` | `GET` avec un id inexistant → HTTP 404. |
+
+#### `DELETE /api/remises-banque/{id}` (suppression)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 158 | `test_supprimer_remise` | Supprime la remise (204), elle n'est plus présente dans la liste. |
+| 159 | `test_supprimer_remise_demarque_encaissements` | Après suppression, les encaissements liés réapparaissent dans `/disponibles` (`id_remise_banque` retiré via `$unset`). |
+| 160 | `test_supprimer_remise_comptabilisee_409` | Suppression bloquée (409) si `transfert_compta=True` (miroir `RE_TRANSFERT_COMPTA`). |
+| 161 | `test_supprimer_remise_introuvable_404` | `DELETE` avec un id inexistant → HTTP 404. |
+
+#### Filtres liste
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 162 | `test_list_remises_filtre_mode_paiement` | Le filtre `?mode_paiement=ESPECE` retourne uniquement les remises en espèces. |
+| 163 | `test_list_remises_filtre_date_debut` | Le filtre `?date_debut=` exclut les remises antérieures à la date. |
+
+---
+
 ## Frontend — Tests composants (Vitest + React Testing Library)
 
 > Fichiers : `frontend/src/__tests__/`
@@ -355,10 +445,12 @@ docker compose -f docker-compose.test.yml run --rm frontend-test
 | Backend — Types de tarif (Phase 9) | `test_types_tarif.py` | 4 |
 | Backend — Représentants & Tables commission (Phase 10) | `test_representants.py` | 35 |
 | Backend — Calcul & Paiements commissions (Phase 10) | `test_commissions.py` | 30 |
+| Backend — Grand Livre (Phase 11) | `test_grand_livre.py` | 16 |
+| Backend — Remises en banque (Phase 11) | `test_remises_banque.py` | 29 |
 | Frontend — API helpers | `api.test.ts` | 1 |
 | Frontend — ClientList | `ClientList.test.tsx` | 2 |
 | Frontend — LotList | `LotList.test.tsx` | 1 |
-| **TOTAL** | **21 fichiers** | **122 tests** |
+| **TOTAL** | **23 fichiers** | **163 tests** |
 
 ---
 
