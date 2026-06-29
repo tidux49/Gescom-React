@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  backend-test:
+    build: ./backend
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: test_gescom
+      PROJECT_ID: test
+      UT_API_KEY: test
+      UT_LLM_BASE_URL: http://localhost
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/tests:/app/tests
+      - ./backend/pytest.ini:/app/pytest.ini
+      - ./backend/requirements-test.txt:/app/requirements-test.txt
+    depends_on:
+      - mongo
+    command: >
+      sh -c "pip install -q -r requirements-test.txt && pytest tests/ -v --tb=short"
+    networks:
+      - app_net
+
+  frontend-test:
+    build: ./frontend
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules-test:/app/node_modules
+    command: >
+      sh -c "npm install --no-audit --no-fund && npx vitest run --reporter=verbose"
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  frontend-node-modules-test:
