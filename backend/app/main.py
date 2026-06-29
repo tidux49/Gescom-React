@@ -9,6 +9,10 @@ from app.config import settings
 from app.routes import clients as clients_router
 from app.routes import commandes as commandes_router
 from app.routes import factures as factures_router
+from app.routes import articles as articles_router
+from app.routes import fournisseurs as fournisseurs_router
+from app.routes import commandes_achat as commandes_achat_router
+from app.routes import relances as relances_router
 
 
 @asynccontextmanager
@@ -38,6 +42,30 @@ async def lifespan(app: FastAPI):
     await db.factures.create_index([("date_emission", -1)])
     await db.factures.create_index("date_echeance")
 
+    # Index articles
+    await db.articles.create_index("code", unique=True)
+    await db.articles.create_index("famille_code")
+    await db.articles.create_index([("designation", 1)])
+    await db.articles.create_index("actif")
+
+    # Index familles articles
+    await db.familles_articles.create_index("code", unique=True)
+
+    # Index fournisseurs
+    await db.fournisseurs.create_index("code", unique=True)
+    await db.fournisseurs.create_index("nom")
+
+    # Index commandes achat
+    await db.commandes_achat.create_index("fournisseur_id")
+    await db.commandes_achat.create_index("statut")
+    await db.commandes_achat.create_index("reference", unique=True, sparse=True)
+    await db.commandes_achat.create_index([("date_commande", -1)])
+
+    # Index historique relances
+    await db.historique_relances.create_index("facture_id")
+    await db.historique_relances.create_index("client_id")
+    await db.historique_relances.create_index([("date_relance", -1)])
+
     try:
         yield
     finally:
@@ -47,9 +75,6 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.project_name,
     lifespan=lifespan,
-    # Expose the OpenAPI spec under the /api prefix so it's reachable
-    # through Vite's /api proxy from the preview URL. The orchestrator's
-    # Routes panel reads this to auto-discover the app's endpoints.
     openapi_url="/api/openapi.json",
     docs_url="/api/docs",
     redoc_url="/api/redoc",
@@ -62,21 +87,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Builder-internal: tracks runtime errors so the App Builder can surface them
-# as a "Send to agent" popup. Safe to keep in production builds; it has a
-# fixed in-memory ring buffer and only adds /api/__app_errors routes.
 error_tracker.install(app)
-
-# Builder-internal: lightweight request analytics powering the Backend /
-# Analytics tab. Records every request to a capped Mongo collection;
-# /api/__analytics/summary serves aggregates the orchestrator proxies.
-# Internal routes (/api/__*, /docs, etc.) are skipped automatically.
 analytics.install(app)
 
-# Modules métier
+# Modules métier — Phases 1-3
 app.include_router(clients_router.router)
 app.include_router(commandes_router.router)
 app.include_router(factures_router.router)
+
+# Modules métier — Phase 4
+app.include_router(articles_router.router)
+app.include_router(fournisseurs_router.router)
+app.include_router(commandes_achat_router.router)
+app.include_router(relances_router.router)
 
 
 @app.get("/api/health")
