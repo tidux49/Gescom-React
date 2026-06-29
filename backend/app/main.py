@@ -13,6 +13,7 @@ from app.routes import articles as articles_router
 from app.routes import fournisseurs as fournisseurs_router
 from app.routes import commandes_achat as commandes_achat_router
 from app.routes import relances as relances_router
+from app.routes import parametres as parametres_router
 
 
 @asynccontextmanager
@@ -66,6 +67,11 @@ async def lifespan(app: FastAPI):
     await db.historique_relances.create_index("client_id")
     await db.historique_relances.create_index([("date_relance", -1)])
 
+    # Index paramètres
+    await db.taux_tva.create_index("code", unique=True)
+    await db.modes_reglement.create_index("code", unique=True)
+    await db.transporteurs.create_index("code", unique=True)
+
     try:
         yield
     finally:
@@ -100,6 +106,9 @@ app.include_router(articles_router.router)
 app.include_router(fournisseurs_router.router)
 app.include_router(commandes_achat_router.router)
 app.include_router(relances_router.router)
+
+# Modules métier — Phase 5
+app.include_router(parametres_router.router)
 
 
 @app.get("/api/health")

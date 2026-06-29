@@ -21,6 +21,13 @@ import CommandeAchatDetail from '@/pages/commandes_achat/CommandeAchatDetail';
 import RelanceList from '@/pages/relances/RelanceList';
 import NiveauxConfig from '@/pages/relances/NiveauxConfig';
 
+// Phase 5
+import ParametresHub from '@/pages/parametres/ParametresHub';
+import TauxTVA from '@/pages/parametres/TauxTVA';
+import ModesReglement from '@/pages/parametres/ModesReglement';
+import Transporteurs from '@/pages/parametres/Transporteurs';
+import Societe from '@/pages/parametres/Societe';
+
 function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-background">
@@ -82,6 +89,13 @@ export default function App() {
           <Route path="/commandes-achat" element={<CommandeAchatList />} />
           <Route path="/commandes-achat/new" element={<CommandeAchatForm />} />
           <Route path="/commandes-achat/:id" element={<CommandeAchatDetail />} />
+
+          {/* Paramètres — Phase 5 */}
+          <Route path="/parametres" element={<ParametresHub />} />
+          <Route path="/parametres/societe" element={<Societe />} />
+          <Route path="/parametres/tva" element={<TauxTVA />} />
+          <Route path="/parametres/modes-reglement" element={<ModesReglement />} />
+          <Route path="/parametres/transporteurs" element={<Transporteurs />} />
         </Routes>
       </Layout>
     </BrowserRouter>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, ShoppingCart, FileText, Bell,
-  Package, Truck, ShoppingBag, Menu, X,
+  Package, Truck, ShoppingBag, Menu, X, Settings,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -18,6 +18,10 @@ const NAV_ACHATS = [
   { to: '/articles',        label: 'Articles',     icon: Package },
   { to: '/fournisseurs',    label: 'Fournisseurs', icon: Truck },
   { to: '/commandes-achat', label: 'Achats',       icon: ShoppingBag },
+];
+
+const NAV_PARAMS = [
+  { to: '/parametres', label: 'Paramètres', icon: Settings },
 ];
 
 interface NavItemProps {
@@ -74,6 +78,15 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
             Achats
           </p>
           {NAV_ACHATS.map(item => (
+            <NavItem key={item.to} {...item} onClick={onNav} />
+          ))}
+        </div>
+
+        <div className="space-y-1">
+          <p className="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            Configuration
+          </p>
+          {NAV_PARAMS.map(item => (
             <NavItem key={item.to} {...item} onClick={onNav} />
           ))}
         </div>
