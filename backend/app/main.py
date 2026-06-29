@@ -8,6 +8,7 @@ from app import analytics, error_tracker
 from app.config import settings
 from app.routes import clients as clients_router
 from app.routes import commandes as commandes_router
+from app.routes import factures as factures_router
 
 
 @asynccontextmanager
@@ -28,6 +29,14 @@ async def lifespan(app: FastAPI):
     await db.commandes.create_index("statut")
     await db.commandes.create_index("reference", unique=True, sparse=True)
     await db.commandes.create_index([("date_commande", -1)])
+
+    # Index factures
+    await db.factures.create_index("client_id")
+    await db.factures.create_index("commande_id")
+    await db.factures.create_index("statut")
+    await db.factures.create_index("numero", unique=True, sparse=True)
+    await db.factures.create_index([("date_emission", -1)])
+    await db.factures.create_index("date_echeance")
 
     try:
         yield
@@ -67,6 +76,7 @@ analytics.install(app)
 # Modules métier
 app.include_router(clients_router.router)
 app.include_router(commandes_router.router)
+app.include_router(factures_router.router)
 
 
 @app.get("/api/health")

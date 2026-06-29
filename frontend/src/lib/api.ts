@@ -112,6 +112,80 @@ export type CommandeStats = {
   par_mois: { _id: string; nb: number; ca_ht: number }[];
 };
 
+// ─── Types Factures ───────────────────────────────────────────────────────────
+
+export type LigneFacture = {
+  reference: string;
+  designation: string;
+  quantite: number;
+  prix_unitaire_ht: number;
+  remise_pct: number;
+  taux_tva: number;
+  unite: string;
+  montant_ht: number;
+  montant_tva: number;
+  montant_ttc: number;
+};
+
+export type Facture = {
+  id: string;
+  numero: string;
+  commande_id: string;
+  commande_reference: string;
+  client_id: string;
+  client_nom: string;
+  client_adresse: string;
+  client_adresse_suite: string;
+  client_code_postal: string;
+  client_ville: string;
+  client_siret: string;
+  client_tva: string;
+  date_emission: string;
+  date_echeance: string;
+  delai_paiement_jours: number;
+  statut: 'brouillon' | 'emise' | 'partiellement_payee' | 'payee' | 'annulee';
+  lignes: LigneFacture[];
+  total_ht: number;
+  total_tva: number;
+  total_ttc: number;
+  montant_paye: number;
+  date_paiement: string | null;
+  mode_paiement: string;
+  societe_nom: string;
+  societe_adresse: string;
+  societe_siret: string;
+  societe_tva: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type FactureListResponse = {
+  total: number;
+  skip: number;
+  limit: number;
+  items: Facture[];
+};
+
+export type FactureCreate = {
+  commande_id: string;
+  date_emission?: string;
+  delai_paiement_jours?: number;
+  mode_paiement?: string;
+  societe_nom?: string;
+  societe_adresse?: string;
+  societe_siret?: string;
+  societe_tva?: string;
+  note?: string;
+};
+
+export type FactureStats = {
+  par_statut: { _id: string; count: number; total_ttc: number; total_ht: number; montant_paye: number }[];
+  par_mois: { _id: string; ca_ht: number; ca_ttc: number; nb: number }[];
+  nb_retard: number;
+  nb_commandes_cours: number;
+};
+
 // ─── Fetch helper ─────────────────────────────────────────────────────────────
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -130,6 +204,27 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 // ─── API surface ──────────────────────────────────────────────────────────────
 
 export const api = {
+  factures: {
+    list: (params: { client_id?: string; statut?: string; q?: string; skip?: number; limit?: number } = {}) => {
+      const qs = new URLSearchParams();
+      if (params.client_id) qs.set('client_id', params.client_id);
+      if (params.statut) qs.set('statut', params.statut);
+      if (params.q) qs.set('q', params.q);
+      if (params.skip !== undefined) qs.set('skip', String(params.skip));
+      if (params.limit !== undefined) qs.set('limit', String(params.limit));
+      return request<FactureListResponse>(`/api/factures?${qs}`);
+    },
+    stats: () => request<FactureStats>('/api/factures/stats'),
+    get: (id: string) => request<Facture>(`/api/factures/${id}`),
+    create: (body: FactureCreate) =>
+      request<Facture>('/api/factures', { method: 'POST', body: JSON.stringify(body) }),
+    enregistrerPaiement: (id: string, body: { montant_paye: number; date_paiement?: string; mode_paiement?: string }) =>
+      request<Facture>(`/api/factures/${id}/paiement`, { method: 'PATCH', body: JSON.stringify(body) }),
+    update: (id: string, body: Partial<{ statut: string; note: string; mode_paiement: string }>) =>
+      request<Facture>(`/api/factures/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    delete: (id: string) => request<void>(`/api/factures/${id}`, { method: 'DELETE' }),
+    pdfUrl: (id: string) => `/api/factures/${id}/pdf`,
+  },
   clients: {
     list: (q = '', skip = 0, limit = 50) =>
       request<ClientListResponse>(
