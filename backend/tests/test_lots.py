@@ -52,8 +52,9 @@ async def test_lot_stats(client):
     resp = await client.get("/api/lots/stats")
     assert resp.status_code == 200
     data = resp.json()
-    assert "par_type" in data
-    assert "par_statut" in data
+    assert "total_lots" in data
+    assert "germination_a_prevoir_count" in data
+    assert "conditionnement_a_prevoir_count" in data
 
 
 @pytest.mark.asyncio

@@ -9,13 +9,19 @@ async def _make_commande(client):
         "client_id": cid, "client_nom": "Client BL", "statut": "confirmee",
         "lignes": [{"reference": "ART", "designation": "Art", "quantite": 5, "prix_unitaire_ht": 20.0, "taux_tva": 20.0, "remise_pct": 0, "unite": "u"}],
     })
-    return r.json()["id"]
+    return cid, r.json()["id"]
 
 
 @pytest.mark.asyncio
 async def test_create_bl(client):
-    cmd_id = await _make_commande(client)
-    resp = await client.post("/api/bons-livraison", json={"commande_id": cmd_id})
+    cid, cmd_id = await _make_commande(client)
+    resp = await client.post("/api/bons-livraison", json={
+        "client_id": cid,
+        "client_nom": "Client BL",
+        "commande_id": cmd_id,
+        "statut": "brouillon",
+        "lignes": [],
+    })
     assert resp.status_code == 201
     data = resp.json()
     assert data["reference"].startswith("BL-")

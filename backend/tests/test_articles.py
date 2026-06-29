@@ -15,12 +15,12 @@ async def test_create_article(client):
     await client.post("/api/familles-articles", json={"code": "SEM", "libelle": "Semences", "taux_tva_defaut": 5.5})
     resp = await client.post("/api/articles", json={
         "code": "TOM001", "designation": "Tomate Marmande", "famille_code": "SEM",
-        "prix_ht": 12.50, "taux_tva": 5.5, "unite": "kg",
+        "prix_vente_ht": 12.50, "taux_tva": 5.5, "unite": "kg",
     })
     assert resp.status_code == 201
     data = resp.json()
     assert data["code"] == "TOM001"
-    assert data["prix_ht"] == pytest.approx(12.50)
+    assert data["prix_vente_ht"] == pytest.approx(12.50)
 
 
 @pytest.mark.asyncio

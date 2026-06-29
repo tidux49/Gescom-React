@@ -17,6 +17,10 @@ async def test_create_devis(client):
 
 
 @pytest.mark.asyncio
-async def test_devis_stats(client):
-    resp = await client.get("/api/devis/stats")
+async def test_list_devis(client):
+    """Vérifie que la liste des devis est accessible et paginée."""
+    resp = await client.get("/api/devis")
     assert resp.status_code == 200
+    data = resp.json()
+    assert "items" in data
+    assert "total" in data

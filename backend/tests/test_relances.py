@@ -4,7 +4,8 @@ import pytest
 
 @pytest.mark.asyncio
 async def test_list_relances(client):
-    resp = await client.get("/api/relances")
+    """Vérifie que la liste des factures impayées / en retard est accessible."""
+    resp = await client.get("/api/relances/impayes")
     assert resp.status_code == 200
 
 
@@ -13,4 +14,6 @@ async def test_niveaux_relance(client):
     resp = await client.get("/api/relances/niveaux")
     assert resp.status_code == 200
     data = resp.json()
-    assert isinstance(data, list)
+    # La réponse est {"niveaux": [...]}
+    assert "niveaux" in data
+    assert isinstance(data["niveaux"], list)
