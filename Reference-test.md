@@ -1,4 +1,4 @@
-# Référence des tests unitaires — GestionCo (Phases 1 à 13)
+# Référence des tests unitaires — GestionCo (Phases 1 à 14)
 
 > **Note** : Les tests ne font pas partie du code de production.
 > - Backend : `backend/tests/` n'est jamais copié dans l'image Docker (le `Dockerfile` ne copie que `backend/app/`).
@@ -563,6 +563,76 @@ Miroir de `FEN_TRANSFERT_COMPTA_NEW.wdw` (PL_PREP_ENVOI, PL_VENTE_REMISE, PL_ENC
 
 ---
 
+## Phase 14 — Planning & Tournées de livraison
+
+> Fichier : `backend/tests/test_planning.py`
+> Miroir : `FEN_CHAUFFEUR_ET_IMMATRICULATION.wdw`, `FI_TOURNEE.wdw`, `FI_PLANNING.wdw`, `FEN_PREP_PLANNING.wdw`
+
+### Chauffeurs — `/api/chauffeurs`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 245 | `test_chauffeurs_liste_vide` | Sans chauffeur, GET retourne une liste vide. |
+| 246 | `test_chauffeur_creation` | POST crée un chauffeur avec code unique. |
+| 247 | `test_chauffeur_creation_champs_obligatoires` | POST sans code ou nom → 422. |
+| 248 | `test_chauffeur_code_unique` | Deux chauffeurs même code → 409. |
+| 249 | `test_chauffeur_get_par_code` | GET /{code} retourne le chauffeur. |
+| 250 | `test_chauffeur_get_inconnu` | GET code inexistant → 404. |
+| 251 | `test_chauffeur_mise_a_jour` | PUT met à jour les informations. |
+| 252 | `test_chauffeur_filtre_actif` | ?actif=true ne retourne que les chauffeurs actifs. |
+| 253 | `test_chauffeur_suppression` | DELETE supprime le chauffeur (204). |
+| 254 | `test_chauffeur_suppression_inconnu` | DELETE code inconnu → 404. |
+
+### Véhicules — `/api/vehicules`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 255 | `test_vehicules_liste_vide` | Sans véhicule, GET retourne une liste vide. |
+| 256 | `test_vehicule_creation` | POST crée un véhicule avec immatriculation. |
+| 257 | `test_vehicule_immat_unique` | Deux véhicules même immatriculation → 409. |
+| 258 | `test_vehicule_mise_a_jour` | PUT met à jour les données du véhicule. |
+| 259 | `test_vehicule_suppression` | DELETE → 204. |
+| 260 | `test_vehicule_suppression_inconnu` | DELETE immat inconnue → 404. |
+
+### Tournées — `/api/tournees` (FI_TOURNEE.wdw)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 261 | `test_tournees_liste_vide` | Sans tournée, total=0. |
+| 262 | `test_tournee_creation` | POST crée une tournée avec numéro TRN-YYYYMM-XXXX. |
+| 263 | `test_tournee_creation_chauffeur_inconnu` | Chauffeur inexistant → 404. |
+| 264 | `test_tournee_creation_sans_date` | Date vide → 400 ou 422. |
+| 265 | `test_tournee_numerotation_sequentielle` | Numéros séquentiels dans le même mois. |
+| 266 | `test_tournee_get` | GET /{id} retourne la tournée. |
+| 267 | `test_tournee_get_inconnu` | GET id inexistant → 404. |
+| 268 | `test_tournee_patch_statut` | PATCH change le statut. |
+| 269 | `test_tournee_patch_livree_bloque` | Tournée livrée non modifiable → 409. |
+| 270 | `test_tournee_suppression_brouillon` | Supprimer brouillon → 204. |
+| 271 | `test_tournee_suppression_confirmee_bloque` | Supprimer confirmée → 409. |
+| 272 | `test_tournees_filtre_statut` | ?statut= filtre par statut. |
+| 273 | `test_tournees_filtre_date` | ?date_debut=&date_fin= filtre par période. |
+| 274 | `test_tournee_bl_ids_enregistres` | bl_ids passés à la création sont persistés. |
+| 275 | `test_tournee_nb_bls_calcule` | nb_bls reflète le nombre de bl_ids. |
+
+### Planning — `/api/planning` (FI_PLANNING.wdw)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 276 | `test_planning_semaine_courante` | Sans paramètre, retourne la semaine courante. |
+| 277 | `test_planning_avec_dates` | Respecte la période date_debut/date_fin. |
+| 278 | `test_planning_agregation_par_jour` | Tournées agrégées par date (nb_tournees). |
+
+### Préparation planning — `/api/planning/preparer` (FEN_PREP_PLANNING.wdw)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 279 | `test_bls_disponibles_liste` | GET /bls-disponibles retourne une liste. |
+| 280 | `test_preparer_planning_sans_bl` | POST sans BL → 400. |
+| 281 | `test_preparer_planning_chauffeur_inconnu` | POST chauffeur inconnu → 404. |
+| 282 | `test_preparer_planning_cree_tournee` | POST crée une tournée confirmée avec les BL sélectionnés. |
+
+---
+
 ## Frontend — Tests composants (Vitest + React Testing Library)
 
 > Fichiers : `frontend/src/__tests__/`
@@ -617,10 +687,11 @@ Miroir de `FEN_TRANSFERT_COMPTA_NEW.wdw` (PL_PREP_ENVOI, PL_VENTE_REMISE, PL_ENC
 | Backend — Export comptable (Phase 12) | `test_export_compta.py` | 36 |
 | Backend — Import clients/articles/commandes (Phase 13) | `test_imports.py` | 27 |
 | Backend — Documents PDF (Phase 13) | `test_documents_pdf.py` | 18 |
+| Backend — Planning & Tournées (Phase 14) | `test_planning.py` | 38 |
 | Frontend — API helpers | `api.test.ts` | 1 |
 | Frontend — ClientList | `ClientList.test.tsx` | 2 |
 | Frontend — LotList | `LotList.test.tsx` | 1 |
-| **TOTAL** | **26 fichiers** | **244 tests** |
+| **TOTAL** | **27 fichiers** | **282 tests** |
 
 ---
 

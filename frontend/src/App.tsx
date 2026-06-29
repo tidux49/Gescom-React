@@ -52,6 +52,11 @@ import ImportArticlesPage  from '@/pages/imports/ImportArticlesPage';
 import ImportCommandesPage from '@/pages/imports/ImportCommandesPage';
 import DocumentsPdfPage    from '@/pages/documents/DocumentsPdfPage';
 
+// Phase 14
+import PlanningPage                              from '@/pages/planning/PlanningPage';
+import { TourneeList, TourneeForm, TourneeDetail } from '@/pages/planning/TourneesPage';
+import ChauffeursPage                            from '@/pages/planning/ChauffeursPage';
+
 // Phase 9
 import FamilleArticleList from '@/pages/familles/FamilleArticleList';
 import FamilleClientList from '@/pages/familles/FamilleClientList';
@@ -203,6 +208,13 @@ export default function App() {
           <Route path="/import/articles"  element={<ImportArticlesPage />} />
           <Route path="/import/commandes" element={<ImportCommandesPage />} />
           <Route path="/documents/pdf"    element={<DocumentsPdfPage />} />
+
+          {/* Planning & Tournées de livraison — Phase 14 */}
+          <Route path="/planning"                    element={<PlanningPage />} />
+          <Route path="/planning/tournees"           element={<TourneeList />} />
+          <Route path="/planning/tournees/new"       element={<TourneeForm />} />
+          <Route path="/planning/tournees/:id"       element={<TourneeDetail />} />
+          <Route path="/planning/chauffeurs"         element={<ChauffeursPage />} />
 
           {/* Lots & Traçabilité — Phase 8 */}
           <Route path="/lots" element={<LotList />} />
