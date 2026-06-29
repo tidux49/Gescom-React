@@ -47,6 +47,9 @@ from app.routes import export_compta as export_compta_router
 from app.routes import imports as imports_router
 from app.routes import documents_pdf as documents_pdf_router
 
+# Modules métier — Phase 14
+from app.routes import planning as planning_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -185,6 +188,17 @@ async def lifespan(app: FastAPI):
     await db.remises_banque.create_index("transfert_compta", sparse=True)
     await db.avoirs.create_index("transfert_compta", sparse=True)
 
+    # Index planning & tournées — Phase 14
+    await db.chauffeurs.create_index("code", unique=True)
+    await db.chauffeurs.create_index("nom")
+    await db.vehicules.create_index("immatriculation", unique=True)
+    await db.tournees.create_index("numero", unique=True, sparse=True)
+    await db.tournees.create_index("chauffeur_code")
+    await db.tournees.create_index("statut")
+    await db.tournees.create_index("date_tournee")
+    await db.tournees.create_index([("date_tournee", 1), ("chauffeur_code", 1)])
+    await db.bons_livraison.create_index("tournee_id", sparse=True)
+
     try:
         yield
     finally:
@@ -254,6 +268,9 @@ app.include_router(export_compta_router.router)
 # Modules métier — Phase 13
 app.include_router(imports_router.router)
 app.include_router(documents_pdf_router.router)
+
+# Modules métier — Phase 14
+app.include_router(planning_router.router)
 
 
 @app.get("/api/health")

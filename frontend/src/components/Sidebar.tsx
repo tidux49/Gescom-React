@@ -4,6 +4,7 @@ import {
   LayoutDashboard, Users, ShoppingCart, FileText, Bell,
   Package, Truck, ShoppingBag, Menu, X, Settings, ClipboardList, BarChart3, Wallet,
   PackageCheck, Layers, ReceiptText, Package2, Layers2, UsersRound, Tag, UserCheck, Euro, BookOpen, Landmark, FileOutput, Upload,
+  CalendarDays, Route, Car,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -45,6 +46,12 @@ const NAV_IMPORTS = [
   { to: '/import/articles',  label: 'Import articles',  icon: Package },
   { to: '/import/commandes', label: 'Import commandes', icon: Upload },
   { to: '/documents/pdf',    label: 'Documents PDF',    icon: FileText },
+];
+
+const NAV_PLANNING = [
+  { to: '/planning',          label: 'Planning',          icon: CalendarDays },
+  { to: '/planning/tournees', label: 'Tournées',          icon: Route },
+  { to: '/planning/chauffeurs', label: 'Chauffeurs',     icon: Car },
 ];
 
 interface NavItemProps {
@@ -110,6 +117,15 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
             Imports & Documents
           </p>
           {NAV_IMPORTS.map(item => (
+            <NavItem key={item.to} {...item} onClick={onNav} />
+          ))}
+        </div>
+
+        <div className="space-y-1">
+          <p className="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            Planning & Livraisons
+          </p>
+          {NAV_PLANNING.map(item => (
             <NavItem key={item.to} {...item} onClick={onNav} />
           ))}
         </div>
