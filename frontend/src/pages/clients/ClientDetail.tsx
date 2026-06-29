@@ -14,7 +14,7 @@ function InfoRow({ label, value }: { label: string; value?: string | number | nu
   return (
     <div className="flex justify-between gap-4 py-2 border-b border-border/50 last:border-0">
       <span className="text-sm text-muted-foreground shrink-0">{label}</span>
-      <span className="text-sm font-medium text-right">{value}</span>
+      <span className="text-sm font-medium text-right min-w-0 truncate">{value}</span>
     </div>
   );
 }
@@ -97,12 +97,12 @@ export default function ClientDetail() {
                 </p>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => navigate(`/clients/${id}/edit`)}>
                 <Pencil className="h-4 w-4" /> Modifier
               </Button>
               <Button variant="outline" size="sm" onClick={() => navigate(`/commandes/new?client_id=${id}&client_nom=${encodeURIComponent(client.nom)}`)}>
-                <ShoppingCart className="h-4 w-4" /> Nouvelle commande
+                <ShoppingCart className="h-4 w-4" /> Cmde
               </Button>
               <Button variant="destructive" size="sm" onClick={handleDelete}>
                 <Trash2 className="h-4 w-4" />
@@ -175,16 +175,16 @@ export default function ClientDetail() {
                 <div className="space-y-2">
                   {commandes.map(cmd => (
                     <Link key={cmd.id} to={`/commandes/${cmd.id}`}>
-                      <div className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/50 transition-colors">
-                        <div>
-                          <div className="text-sm font-medium">{cmd.reference}</div>
-                          <div className="text-xs text-muted-foreground">{cmd.date_commande}</div>
+                      <div className="flex items-center gap-3 rounded-lg border p-3 hover:bg-muted/50 transition-colors">
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium font-mono truncate">{cmd.reference}</div>
+                          <div className="text-xs text-muted-foreground whitespace-nowrap">{cmd.date_commande}</div>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <Badge variant={STATUT_VARIANTS[cmd.statut] ?? 'secondary'} className="text-xs">
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Badge variant={STATUT_VARIANTS[cmd.statut] ?? 'secondary'} className="text-xs whitespace-nowrap">
                             {STATUT_LABELS[cmd.statut] ?? cmd.statut}
                           </Badge>
-                          <span className="text-sm font-semibold">
+                          <span className="text-sm font-semibold whitespace-nowrap">
                             {cmd.total_ttc.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
                           </span>
                         </div>

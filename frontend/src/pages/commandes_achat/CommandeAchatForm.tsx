@@ -223,7 +223,7 @@ export default function CommandeAchatForm() {
                   <Input value={ligne.designation} onChange={e => updateLigne(i, 'designation', e.target.value)}
                     placeholder="Description de l'article" required className="text-sm" />
                 </div>
-                <div className="grid grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="space-y-2">
                     <Label className="text-xs">Qté *</Label>
                     <Input type="number" step="0.01" min="0.01" required value={ligne.qte_commandee}
