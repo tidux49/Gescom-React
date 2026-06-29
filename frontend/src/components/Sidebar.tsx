@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, ShoppingCart, FileText, Bell,
-  Package, Truck, ShoppingBag, Menu, X, Settings,
+  Package, Truck, ShoppingBag, Menu, X, Settings, ClipboardList,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const NAV_VENTES = [
   { to: '/dashboard',  label: 'Dashboard',    icon: LayoutDashboard },
   { to: '/clients',    label: 'Clients',      icon: Users },
+  { to: '/devis',      label: 'Devis',        icon: ClipboardList },
   { to: '/commandes',  label: 'Commandes',    icon: ShoppingCart },
   { to: '/factures',   label: 'Factures',     icon: FileText },
   { to: '/relances',   label: 'Relances',     icon: Bell },

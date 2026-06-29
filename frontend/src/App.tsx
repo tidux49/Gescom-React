@@ -22,6 +22,9 @@ import RelanceList from '@/pages/relances/RelanceList';
 import NiveauxConfig from '@/pages/relances/NiveauxConfig';
 
 // Phase 5
+import DevisList from '@/pages/devis/DevisList';
+import DevisForm from '@/pages/devis/DevisForm';
+import DevisDetail from '@/pages/devis/DevisDetail';
 import ParametresHub from '@/pages/parametres/ParametresHub';
 import TauxTVA from '@/pages/parametres/TauxTVA';
 import ModesReglement from '@/pages/parametres/ModesReglement';
@@ -90,7 +93,13 @@ export default function App() {
           <Route path="/commandes-achat/new" element={<CommandeAchatForm />} />
           <Route path="/commandes-achat/:id" element={<CommandeAchatDetail />} />
 
-          {/* Paramètres — Phase 5 */}
+          {/* Devis — Phase 5B */}
+          <Route path="/devis" element={<DevisList />} />
+          <Route path="/devis/new" element={<DevisForm />} />
+          <Route path="/devis/:id" element={<DevisDetail />} />
+          <Route path="/devis/:id/edit" element={<DevisForm />} />
+
+          {/* Paramètres — Phase 5A */}
           <Route path="/parametres" element={<ParametresHub />} />
           <Route path="/parametres/societe" element={<Societe />} />
           <Route path="/parametres/tva" element={<TauxTVA />} />
