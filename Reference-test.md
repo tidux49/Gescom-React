@@ -1,4 +1,4 @@
-# Référence des tests unitaires — GestionCo (Phases 1 à 12)
+# Référence des tests unitaires — GestionCo (Phases 1 à 13)
 
 > **Note** : Les tests ne font pas partie du code de production.
 > - Backend : `backend/tests/` n'est jamais copié dans l'image Docker (le `Dockerfile` ne copie que `backend/app/`).
@@ -468,6 +468,101 @@ Miroir de `FEN_TRANSFERT_COMPTA_NEW.wdw` (PL_PREP_ENVOI, PL_VENTE_REMISE, PL_ENC
 
 ---
 
+## Phase 13 — Import/Export & Documents PDF
+
+### `test_imports.py` — Import clients, articles, commandes
+
+#### `POST /api/import/clients` (FEN_IMPORTATION_CLIENT.wdw)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 200 | `test_import_clients_cree_client` | Un CSV valide crée le client en base (nb_crees=1). |
+| 201 | `test_import_clients_structure_reponse` | La réponse contient nb_crees, nb_maj, nb_ignores, nb_erreurs, erreurs. |
+| 202 | `test_import_clients_doublon_ignore` | Doublon (même email) ignoré quand ignorer_doublons=true. |
+| 203 | `test_import_clients_maj_si_doublon_non_ignore` | Doublon avec ignorer_doublons=false → mise à jour (nb_maj=1). |
+| 204 | `test_import_clients_sans_nom_erreur` | Ligne sans nom → erreur bloquante. |
+| 205 | `test_import_clients_famille_invalide_erreur` | Famille renseignée mais introuvable → ligne rejetée (miroir PL_COPIE_DONNEES_FAMILLE_EN_CREATION). |
+| 206 | `test_import_clients_famille_valide` | Famille existante → client créé sans erreur. |
+| 207 | `test_import_clients_plusieurs_lignes` | 5 clients dans un CSV → 5 créations. |
+| 208 | `test_import_clients_separateur_virgule` | CSV avec séparateur virgule accepté. |
+
+#### `POST /api/import/articles` (FEN_IMPORT_ARTICLES.wdw)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 209 | `test_import_articles_cree_article` | CSV valide → article créé (nb_crees=1). |
+| 210 | `test_import_articles_structure_reponse` | La réponse contient nb_crees, nb_maj, nb_ignores, nb_erreurs, erreurs. |
+| 211 | `test_import_articles_sans_code_erreur` | Ligne sans code → erreur. |
+| 212 | `test_import_articles_mise_a_jour` | Article existant → mise à jour (miroir HLitRecherchePremier(ARTICLE, Code)). |
+| 213 | `test_import_articles_ignore_doublon` | doublon avec ignorer_doublons=true → nb_ignores=1. |
+| 214 | `test_import_articles_tarifs_pl_tarif` | Colonnes tarif_XXX alimentent articles_tarifs (miroir PL_TARIF). |
+| 215 | `test_import_articles_plusieurs` | 3 articles dans un CSV → 3 créations. |
+
+#### `POST /api/import/commandes` (FEN_IMPORTATION_COMMANDES_EXCEL.wdw)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 216 | `test_import_commandes_client_existant` | Client trouvé par email → commande créée, client_cree=False. |
+| 217 | `test_import_commandes_cree_client_si_absent` | Client introuvable → créé avec famille PART (miroir pl_trt_Client). |
+| 218 | `test_import_commandes_400_email_vide` | Email vide ligne 19 → HTTP 400 (miroir message WLangage). |
+| 219 | `test_import_commandes_400_aucune_ligne_article` | Aucun article valide → HTTP 400. |
+| 220 | `test_import_commandes_structure_reponse` | Réponse contient commande_id, reference, client_id, nb_lignes, total_ttc, erreurs_lignes. |
+| 221 | `test_import_commandes_numerotation` | Référence au format CMD-YYYYMM-XXXX. |
+| 222 | `test_import_commandes_article_inconnu_avertissement` | Article inconnu → avertissement dans erreurs_lignes, ligne ignorée. |
+
+#### `GET /api/import/modeles/{type}`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 223 | `test_modele_clients` | Modèle clients retourne CSV avec colonnes nom, email. |
+| 224 | `test_modele_articles` | Modèle articles retourne CSV avec colonnes code, libelle. |
+| 225 | `test_modele_commandes` | Modèle commandes retourne la documentation du format. |
+| 226 | `test_modele_inconnu_404` | Type inconnu → 404. |
+
+---
+
+### `test_documents_pdf.py` — Documents PDF (FEN_LISTE_DES_DOCUMENTS_PDF.wdw)
+
+#### `GET /api/documents/pdf` (PL_REMPLIT_TABLE)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 227 | `test_liste_vide` | Sans fichiers → total=0, items=[]. |
+| 228 | `test_liste_retourne_fichiers_pdf` | Les PDF du répertoire sont listés (COL_NomFic). |
+| 229 | `test_liste_structure_item` | Chaque item : nom_fic, code_dossier, date, taille_ko, url_download. |
+| 230 | `test_liste_code_dossier_extrait` | COL_Code_du_Dossier = partie avant le premier `_` du nom de fichier. |
+| 231 | `test_liste_exclut_non_pdf` | Fichiers non-.pdf ignorés. |
+| 232 | `test_liste_filtre_q` | `?q=F2024` filtre par nom de fichier. |
+| 233 | `test_liste_filtre_code_dossier` | `?code_dossier=AV` filtre par code pièce. |
+
+#### `POST /api/documents/pdf/upload`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 234 | `test_upload_pdf` | Upload d'un PDF → archivé avec nom incluant le code dossier. |
+| 235 | `test_upload_pdf_presente_dans_liste` | Après upload, le fichier apparaît dans la liste. |
+| 236 | `test_upload_non_pdf_rejete` | Fichier non-.pdf → HTTP 400. |
+| 237 | `test_upload_sans_code_dossier` | Upload sans code_dossier fonctionne. |
+
+#### `GET /api/documents/pdf/{nom}/download` (LanceAppliAssociée)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 238 | `test_download_pdf` | Download retourne le contenu PDF. |
+| 239 | `test_download_content_disposition` | Content-Disposition = inline (miroir LanceAppliAssociée). |
+| 240 | `test_download_404` | Fichier inexistant → 404. |
+
+#### `DELETE /api/documents/pdf/{nom}` (BT_SUPPRIMER / fSupprimeFichier)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 241 | `test_delete_pdf` | Suppression d'un PDF existant → 204. |
+| 242 | `test_delete_pdf_disparait_liste` | Après suppression, le fichier disparaît de la liste. |
+| 243 | `test_delete_pdf_404` | Supprimer un fichier inexistant → 404. |
+| 244 | `test_delete_pdf_fichier_physique_supprime` | Le fichier est physiquement supprimé du répertoire. |
+
+---
+
 ## Frontend — Tests composants (Vitest + React Testing Library)
 
 > Fichiers : `frontend/src/__tests__/`
@@ -520,10 +615,12 @@ Miroir de `FEN_TRANSFERT_COMPTA_NEW.wdw` (PL_PREP_ENVOI, PL_VENTE_REMISE, PL_ENC
 | Backend — Grand Livre (Phase 11) | `test_grand_livre.py` | 16 |
 | Backend — Remises en banque (Phase 11) | `test_remises_banque.py` | 29 |
 | Backend — Export comptable (Phase 12) | `test_export_compta.py` | 36 |
+| Backend — Import clients/articles/commandes (Phase 13) | `test_imports.py` | 27 |
+| Backend — Documents PDF (Phase 13) | `test_documents_pdf.py` | 18 |
 | Frontend — API helpers | `api.test.ts` | 1 |
 | Frontend — ClientList | `ClientList.test.tsx` | 2 |
 | Frontend — LotList | `LotList.test.tsx` | 1 |
-| **TOTAL** | **24 fichiers** | **199 tests** |
+| **TOTAL** | **26 fichiers** | **244 tests** |
 
 ---
 

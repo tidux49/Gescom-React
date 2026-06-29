@@ -46,6 +46,12 @@ import ExportComptaPage from '@/pages/export_compta/ExportComptaPage';
 import ExportComptaArchives from '@/pages/export_compta/ExportComptaArchives';
 import ExportComptaDetail from '@/pages/export_compta/ExportComptaDetail';
 
+// Phase 13
+import ImportClientsPage   from '@/pages/imports/ImportClientsPage';
+import ImportArticlesPage  from '@/pages/imports/ImportArticlesPage';
+import ImportCommandesPage from '@/pages/imports/ImportCommandesPage';
+import DocumentsPdfPage    from '@/pages/documents/DocumentsPdfPage';
+
 // Phase 9
 import FamilleArticleList from '@/pages/familles/FamilleArticleList';
 import FamilleClientList from '@/pages/familles/FamilleClientList';
@@ -191,6 +197,12 @@ export default function App() {
           <Route path="/export-compta" element={<ExportComptaPage />} />
           <Route path="/export-compta/archives" element={<ExportComptaArchives />} />
           <Route path="/export-compta/archives/:id" element={<ExportComptaDetail />} />
+
+          {/* Import/Export & Documents PDF — Phase 13 */}
+          <Route path="/import/clients"   element={<ImportClientsPage />} />
+          <Route path="/import/articles"  element={<ImportArticlesPage />} />
+          <Route path="/import/commandes" element={<ImportCommandesPage />} />
+          <Route path="/documents/pdf"    element={<DocumentsPdfPage />} />
 
           {/* Lots & Traçabilité — Phase 8 */}
           <Route path="/lots" element={<LotList />} />
