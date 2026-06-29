@@ -1,4 +1,4 @@
-# Référence des tests unitaires — GestionCo (Phases 1 à 9)
+# Référence des tests unitaires — GestionCo (Phases 1 à 10)
 
 > **Note** : Les tests ne font pas partie du code de production.
 > - Backend : `backend/tests/` n'est jamais copié dans l'image Docker (le `Dockerfile` ne copie que `backend/app/`).
@@ -189,6 +189,123 @@ docker compose -f docker-compose.test.yml run --rm frontend-test
 
 ---
 
+### Phase 10 — Représentants & Tables de commission · `test_representants.py`
+
+> Couvre `/api/representants` (CRUD) et `/api/tables-commission` (CRUD ENTETE_COMMISSION + LGCOMMISSION).
+
+#### CRUD — Représentants (`/api/representants`)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 54 | `test_list_representants_empty` | Vérifie que `GET /api/representants` renvoie `[]` sur une base neuve. |
+| 55 | `test_create_representant` | Crée un représentant et vérifie la présence des champs `id`, `code`, `nom`, `actif`, `created_at`. |
+| 56 | `test_create_representant_code_majuscule` | Vérifie que le code est automatiquement mis en majuscules (`rep02` → `REP02`). |
+| 57 | `test_create_representant_duplicate_code` | Tente de créer deux représentants avec le même code, vérifie le rejet HTTP 409. |
+| 58 | `test_create_representant_invalid_table` | Crée un représentant avec une `table_calcul_code` inexistante, vérifie le rejet HTTP 404. |
+| 59 | `test_create_representant_with_valid_table` | Crée un représentant lié à une table existante, vérifie que `table_calcul_code` est bien persisté. |
+| 60 | `test_get_representant` | Vérifie que `GET /api/representants/{code}` retourne le bon représentant. |
+| 61 | `test_get_representant_case_insensitive` | Vérifie que le code en paramètre est insensible à la casse (`rep01` → retrouve `REP01`). |
+| 62 | `test_get_representant_not_found` | Vérifie que `GET /api/representants/INCONNU` renvoie HTTP 404. |
+| 63 | `test_update_representant` | Met à jour `nom` et `telephone` via `PUT`, vérifie la persistance et l'intégrité des autres champs. |
+| 64 | `test_update_representant_actif` | Désactive un représentant (`actif: false`) et vérifie la mise à jour. |
+| 65 | `test_update_representant_table_invalide` | Tente de lier un représentant à une table inexistante via `PUT`, vérifie le rejet HTTP 404. |
+| 66 | `test_update_representant_not_found` | Vérifie que `PUT /api/representants/INCONNU` renvoie HTTP 404. |
+| 67 | `test_delete_representant` | Supprime un représentant et vérifie qu'il est introuvable en 404 ensuite. |
+| 68 | `test_delete_representant_not_found` | Vérifie que `DELETE /api/representants/INCONNU` renvoie HTTP 404. |
+| 69 | `test_delete_representant_referenced_in_facture` | Insère une facture référençant le représentant et vérifie que la suppression est bloquée (HTTP 409). |
+| 70 | `test_delete_representant_referenced_in_commande` | Insère une commande référençant le représentant et vérifie que la suppression est bloquée (HTTP 409). |
+| 71 | `test_list_representants_filtre_q` | Insère deux représentants et vérifie le filtre `?q=` sur le nom. |
+| 72 | `test_list_representants_filtre_actif` | Vérifie que `?actif=true` exclut les représentants inactifs. |
+| 73 | `test_list_representants_tri_nom` | Vérifie que la liste est triée alphabétiquement par nom. |
+
+#### CRUD — Tables de commission (`/api/tables-commission`)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 74 | `test_list_tables_commission_empty` | Vérifie que `GET /api/tables-commission` renvoie `[]` sur une base neuve. |
+| 75 | `test_create_table_commission` | Crée une table avec un palier global et vérifie la présence de `id`, `code`, `lignes`, `pourcentage`. |
+| 76 | `test_create_table_commission_code_majuscule` | Vérifie que le code est mis en majuscules automatiquement. |
+| 77 | `test_create_table_commission_duplicate_code` | Tente de créer deux tables avec le même code, vérifie le rejet HTTP 409. |
+| 78 | `test_create_table_commission_avec_paliers_article_et_global` | Crée une table avec 2 paliers article et 1 palier global, vérifie la persistance des 3 lignes. |
+| 79 | `test_get_table_commission` | Vérifie que `GET /api/tables-commission/{code}` retourne la bonne table. |
+| 80 | `test_get_table_commission_not_found` | Vérifie que `GET /api/tables-commission/BIDON` renvoie HTTP 404. |
+| 81 | `test_update_table_commission_designation` | Modifie `designation` et `inclure_transport` via `PUT`, vérifie la persistance. |
+| 82 | `test_update_table_commission_lignes` | Remplace les lignes de paliers via `PUT`, vérifie que la nouvelle configuration est bien sauvegardée. |
+| 83 | `test_update_table_commission_not_found` | Vérifie que `PUT /api/tables-commission/BIDON` renvoie HTTP 404. |
+| 84 | `test_delete_table_commission` | Supprime une table et vérifie qu'elle est introuvable en 404 ensuite. |
+| 85 | `test_delete_table_commission_not_found` | Vérifie que `DELETE /api/tables-commission/BIDON` renvoie HTTP 404. |
+| 86 | `test_delete_table_commission_reset_representants` | Supprime une table référencée par un représentant, vérifie que `table_calcul_code` du représentant est remis à `""` (miroir du comportement WLangage `BT_SUPPRIMER`). |
+| 87 | `test_list_tables_commission_filtre_q` | Vérifie le filtre `?q=` sur le code et la désignation. |
+| 88 | `test_list_tables_commission_tri_code` | Vérifie que la liste est triée alphabétiquement par code. |
+
+---
+
+### Phase 10 — Calcul & Paiement des commissions · `test_commissions.py`
+
+> Couvre la logique pure de calcul (tests unitaires sans HTTP) et les routes `/api/commissions/*`.
+
+#### Tests unitaires — logique de calcul (`_calculer_commission_ligne`, `_calculer_commission_facture`)
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 89 | `test_calculer_commission_ligne_pourcentage` | Vérifie le calcul `montant_ht × pourcentage / 100` avec un palier global. |
+| 90 | `test_calculer_commission_ligne_fixe_prioritaire` | Vérifie que `LGC_FIXE > 0` retourne le montant fixe quel que soit le montant HT (priorité sur le pourcentage). |
+| 91 | `test_calculer_commission_ligne_hors_palier` | Vérifie qu'un montant en dessous ou au-dessus de tous les paliers retourne 0. |
+| 92 | `test_calculer_commission_ligne_borne_incluse` | Vérifie que les bornes `de` et `a` sont inclusives (`de <= montant <= a`). |
+| 93 | `test_calculer_commission_ligne_plusieurs_paliers` | Vérifie que le bon palier parmi plusieurs est sélectionné selon le montant HT. |
+| 94 | `test_calculer_commission_ligne_paliers_non_tries` | Vérifie que les paliers sont triés automatiquement par borne inférieure avant sélection. |
+| 95 | `test_calculer_commission_facture_palier_global` | Calcule la commission totale d'une facture à 2 lignes avec un palier global à 5 %. |
+| 96 | `test_calculer_commission_facture_article_prioritaire` | Vérifie que le palier article spécifique (`LGC_TYPE=C_ARTICLE`) prend la priorité sur le palier global pour l'article concerné. |
+| 97 | `test_calculer_commission_facture_exclure_transport` | Vérifie que les lignes `TRANSPORT` et `REMISE` sont exclues du calcul quand `inclure_transport = False`. |
+| 98 | `test_calculer_commission_facture_inclure_transport` | Vérifie que les lignes `TRANSPORT` sont incluses dans le calcul quand `inclure_transport = True`. |
+| 99 | `test_calculer_commission_facture_sans_palier_applicable` | Vérifie qu'aucun détail n'est généré et que la commission est 0 quand aucun palier ne couvre le montant. |
+
+#### Intégration — `GET /api/commissions/calculer`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 100 | `test_calculer_commissions_empty` | Vérifie que l'endpoint renvoie `[]` sans aucune facture. |
+| 101 | `test_calculer_commissions_facture_sans_representant_exclue` | Vérifie que les factures sans `code_representant` sont ignorées. |
+| 102 | `test_calculer_commissions_facture_annulee_exclue` | Vérifie que les factures au statut `annulee` sont ignorées. |
+| 103 | `test_calculer_commissions_avec_table` | Calcule effectivement 5 % sur 1000 € HT (= 50 €) et vérifie le résultat. |
+| 104 | `test_calculer_commissions_sans_table_commission_zero` | Vérifie qu'une facture sans table associée apparaît avec `montant_commission = 0`. |
+| 105 | `test_calculer_commissions_filtre_representant` | Vérifie que `?code_representant=REP01` exclut les factures des autres représentants. |
+| 106 | `test_calculer_commissions_facture_deja_commissionnee_exclue` | Vérifie que les factures portant `id_paiement_commission` sont exclues du calcul. |
+| 107 | `test_calculer_commissions_filtre_dates` | Vérifie que `?date_debut` / `?date_fin` filtrent correctement sur `date_emission`. |
+
+#### Intégration — `GET /api/commissions`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 108 | `test_list_paiements_empty` | Vérifie que `GET /api/commissions` renvoie `{total: 0, items: []}` sur base neuve. |
+| 109 | `test_list_paiements_filtre_representant` | Vérifie que `?code_representant=` filtre les paiements enregistrés. |
+
+#### Intégration — `POST /api/commissions`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 110 | `test_creer_paiement` | Enregistre un paiement et vérifie : création du document, `montant_total` calculé (50 €), marquage de la facture (`id_paiement_commission` + `montant_commission`). |
+| 111 | `test_creer_paiement_sans_factures` | Tente de créer un paiement sans `facture_ids`, vérifie le rejet HTTP 400. |
+| 112 | `test_creer_paiement_representant_inconnu` | Tente un paiement avec un représentant inexistant, vérifie le rejet HTTP 404. |
+| 113 | `test_creer_paiement_plusieurs_factures` | Paiement sur 2 factures (500 + 1000 € × 10 %) — vérifie que `montant_total = 150 €` et `nb_factures = 2`. |
+
+#### Intégration — `GET /api/commissions/{id}`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 114 | `test_get_paiement` | Récupère un paiement par son `id`, vérifie la présence du bloc `factures` avec le numéro de facture lié. |
+| 115 | `test_get_paiement_not_found` | Vérifie que `GET /api/commissions/{id_inexistant}` renvoie HTTP 404. |
+
+#### Intégration — `DELETE /api/commissions/{id}`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 116 | `test_supprimer_paiement` | Supprime un paiement et vérifie : le document disparaît (404), les champs `id_paiement_commission` et `montant_commission` sont retirés des factures via `$unset`. |
+| 117 | `test_supprimer_paiement_not_found` | Vérifie que `DELETE /api/commissions/{id_inexistant}` renvoie HTTP 404. |
+| 118 | `test_supprimer_paiement_refait_apparaitre_facture_dans_calcul` | Après suppression du paiement, vérifie que la facture réapparaît dans `/api/commissions/calculer` avec le montant correct (cycle complet paiement → annulation → recalcul). |
+
+---
+
 ## Frontend — Tests composants (Vitest + React Testing Library)
 
 > Fichiers : `frontend/src/__tests__/`
@@ -236,10 +353,12 @@ docker compose -f docker-compose.test.yml run --rm frontend-test
 | Backend — Lots (Phase 8) | `test_lots.py` | 7 |
 | Backend — Familles clients (Phase 9) | `test_familles_clients.py` | 4 |
 | Backend — Types de tarif (Phase 9) | `test_types_tarif.py` | 4 |
+| Backend — Représentants & Tables commission (Phase 10) | `test_representants.py` | 35 |
+| Backend — Calcul & Paiements commissions (Phase 10) | `test_commissions.py` | 30 |
 | Frontend — API helpers | `api.test.ts` | 1 |
 | Frontend — ClientList | `ClientList.test.tsx` | 2 |
 | Frontend — LotList | `LotList.test.tsx` | 1 |
-| **TOTAL** | **19 fichiers** | **57 tests** |
+| **TOTAL** | **21 fichiers** | **122 tests** |
 
 ---
 
