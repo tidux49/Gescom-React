@@ -35,6 +35,12 @@ import RepresentantForm from '@/pages/representants/RepresentantForm';
 import TableCommissionList from '@/pages/commissions/TableCommissionList';
 import CalculCommissions from '@/pages/commissions/CalculCommissions';
 
+// Phase 11
+import GrandLivre from '@/pages/grand_livre/GrandLivre';
+import RemiseBanqueList from '@/pages/remises_banque/RemiseBanqueList';
+import RemiseBanqueForm from '@/pages/remises_banque/RemiseBanqueForm';
+import RemiseBanqueDetail from '@/pages/remises_banque/RemiseBanqueDetail';
+
 // Phase 9
 import FamilleArticleList from '@/pages/familles/FamilleArticleList';
 import FamilleClientList from '@/pages/familles/FamilleClientList';
@@ -169,6 +175,12 @@ export default function App() {
           <Route path="/representants/:code/edit" element={<RepresentantForm />} />
           <Route path="/commissions" element={<CalculCommissions />} />
           <Route path="/commissions/tables" element={<TableCommissionList />} />
+
+          {/* Grand Livre & Remises en banque — Phase 11 */}
+          <Route path="/grand-livre" element={<GrandLivre />} />
+          <Route path="/remises-banque" element={<RemiseBanqueList />} />
+          <Route path="/remises-banque/new" element={<RemiseBanqueForm />} />
+          <Route path="/remises-banque/:id" element={<RemiseBanqueDetail />} />
 
           {/* Lots & Traçabilité — Phase 8 */}
           <Route path="/lots" element={<LotList />} />

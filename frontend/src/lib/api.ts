@@ -559,6 +559,41 @@ export const api = {
       request<void>(`/api/tables-commission/${encodeURIComponent(code)}`, { method: 'DELETE' }),
   },
 
+  // ─── Grand Livre — Phase 11 ───────────────────────────────────────────────
+  grandLivre: {
+    get: (params: { client_id?: string; date_debut?: string; date_fin?: string }) => {
+      const qs = new URLSearchParams();
+      if (params.client_id)  qs.set('client_id',  params.client_id);
+      if (params.date_debut) qs.set('date_debut', params.date_debut);
+      if (params.date_fin)   qs.set('date_fin',   params.date_fin);
+      return request<Record<string, unknown>>(`/api/grand-livre?${qs}`);
+    },
+  },
+
+  // ─── Remises en banque — Phase 11 ────────────────────────────────────────
+  remisesBanque: {
+    list: (params: { mode_paiement?: string; date_debut?: string; date_fin?: string } = {}) => {
+      const qs = new URLSearchParams();
+      if (params.mode_paiement) qs.set('mode_paiement', params.mode_paiement);
+      if (params.date_debut)    qs.set('date_debut',    params.date_debut);
+      if (params.date_fin)      qs.set('date_fin',      params.date_fin);
+      return request<{ total: number; items: Record<string, unknown>[] }>(`/api/remises-banque?${qs}`);
+    },
+    disponibles: (params: { mode_paiement?: string; date_debut?: string; date_fin?: string } = {}) => {
+      const qs = new URLSearchParams();
+      if (params.mode_paiement) qs.set('mode_paiement', params.mode_paiement);
+      if (params.date_debut)    qs.set('date_debut',    params.date_debut);
+      if (params.date_fin)      qs.set('date_fin',      params.date_fin);
+      return request<Record<string, unknown>[]>(`/api/remises-banque/disponibles?${qs}`);
+    },
+    get: (id: string) => request<Record<string, unknown>>(`/api/remises-banque/${id}`),
+    create: (body: {
+      banque: string; mode_paiement: string; date_remise: string;
+      libelle?: string; encaissement_ids: string[];
+    }) => request<Record<string, unknown>>('/api/remises-banque', { method: 'POST', body: JSON.stringify(body) }),
+    delete: (id: string) => request<void>(`/api/remises-banque/${id}`, { method: 'DELETE' }),
+  },
+
   // ─── Commissions — Phase 10 ───────────────────────────────────────────────
   commissions: {
     calculer: (params: { code_representant?: string; date_debut?: string; date_fin?: string }) => {
