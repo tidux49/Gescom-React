@@ -446,6 +446,7 @@ async def import_commandes_excel(
 
     # Recherche client par email (miroir HLitRecherchePremier(CLIENT, AdresseEmail))
     client = await db.clients.find_one({"email": email_client})
+    client_cree = False
 
     if not client:
         # Création client avec famille "PART" (particulier) — miroir pl_trt_Client
@@ -494,6 +495,7 @@ async def import_commandes_excel(
         }
         res = await db.clients.insert_one(client_doc)
         client = await db.clients.find_one({"_id": res.inserted_id})
+        client_cree = True
 
     client_id  = str(client["_id"])
     client_nom = client.get("nom", "")
@@ -593,7 +595,7 @@ async def import_commandes_excel(
         "reference":      reference,
         "client_id":      client_id,
         "client_nom":     client_nom,
-        "client_cree":    not bool(client.get("created_at")),
+        "client_cree":    client_cree,
         "nb_lignes":      len(lignes_commande),
         "total_ttc":      total_ttc,
         "erreurs_lignes": erreurs_lignes,

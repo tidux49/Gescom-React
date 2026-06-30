@@ -5,7 +5,7 @@ DAE  : Document d'Accompagnement Électronique (export UE + hors UE)
 DSA  : Document Simplifié d'Accompagnement (France)
 Cert : Certificats Agriculture Biologique / Prolavage
 """
-from datetime import datetime
+from datetime import datetime, UTC
 from typing import Optional
 from bson import ObjectId
 from fastapi import APIRouter, Request, HTTPException
@@ -59,7 +59,7 @@ async def create_drm(request: Request, body: DRMIn):
     if existing:
         raise HTTPException(400, f"Une DRM existe déjà pour {body.mois:02d}/{body.annee}")
     doc = body.model_dump()
-    doc["created_at"] = datetime.utcnow().isoformat()
+    doc["created_at"] = datetime.now(UTC).isoformat()
     r = await db.drm_declarations.insert_one(doc)
     doc["_id"] = r.inserted_id
     return _oid(doc)
@@ -91,7 +91,7 @@ async def cloturer_drm(did: str, request: Request):
         raise HTTPException(404, "DRM introuvable")
     if doc.get("cloture"):
         raise HTTPException(400, "Cette DRM est déjà clôturée")
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     await db.drm_declarations.update_one(
         {"_id": ObjectId(did)},
         {"$set": {"cloture": True, "date_cloture": now.strftime("%d/%m/%Y %H:%M"), "updated_at": now.isoformat()}}
@@ -191,7 +191,7 @@ async def create_dae(request: Request, body: DAEIn):
     db = request.app.state.db
     doc = body.model_dump()
     doc["type_doc"] = doc["type_doc"].upper()
-    doc["created_at"] = datetime.utcnow().isoformat()
+    doc["created_at"] = datetime.now(UTC).isoformat()
     r = await db.dae_documents.insert_one(doc)
     doc["_id"] = r.inserted_id
     return _oid(doc)
@@ -210,7 +210,7 @@ async def get_dae(did: str, request: Request):
 async def update_dae(did: str, request: Request, body: DAEIn):
     db = request.app.state.db
     data = body.model_dump()
-    data["updated_at"] = datetime.utcnow().isoformat()
+    data["updated_at"] = datetime.now(UTC).isoformat()
     await db.dae_documents.update_one({"_id": ObjectId(did)}, {"$set": data})
     doc = await db.dae_documents.find_one({"_id": ObjectId(did)})
     return _oid(doc)
@@ -224,7 +224,7 @@ async def valider_dae(did: str, request: Request):
         raise HTTPException(404, "Document introuvable")
     await db.dae_documents.update_one(
         {"_id": ObjectId(did)},
-        {"$set": {"statut": "valide", "date_validation": datetime.utcnow().isoformat()}}
+        {"$set": {"statut": "valide", "date_validation": datetime.now(UTC).isoformat()}}
     )
     doc = await db.dae_documents.find_one({"_id": ObjectId(did)})
     return _oid(doc)
@@ -296,7 +296,7 @@ async def list_certificats(request: Request, type_certification: Optional[str] =
 async def create_certificat(request: Request, body: CertificatIn):
     db = request.app.state.db
     doc = body.model_dump()
-    doc["created_at"] = datetime.utcnow().isoformat()
+    doc["created_at"] = datetime.now(UTC).isoformat()
     r = await db.certificats_ab.insert_one(doc)
     doc["_id"] = r.inserted_id
     return _oid(doc)
@@ -315,7 +315,7 @@ async def get_certificat(cid: str, request: Request):
 async def update_certificat(cid: str, request: Request, body: CertificatIn):
     db = request.app.state.db
     data = body.model_dump()
-    data["updated_at"] = datetime.utcnow().isoformat()
+    data["updated_at"] = datetime.now(UTC).isoformat()
     await db.certificats_ab.update_one({"_id": ObjectId(cid)}, {"$set": data})
     doc = await db.certificats_ab.find_one({"_id": ObjectId(cid)})
     return _oid(doc)

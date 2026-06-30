@@ -275,7 +275,7 @@ async def _enrich_tournee(db, doc: dict) -> dict:
         except Exception:
             pass
     doc["bls"]         = bls
-    doc["nb_bls"]      = len(bls)
+    doc["nb_bls"]      = len(bl_ids)
     doc["poids_total"] = round(poids_total, 2)
     return doc
 
