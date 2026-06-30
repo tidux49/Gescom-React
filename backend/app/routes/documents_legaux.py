@@ -61,8 +61,8 @@ async def create_drm(request: Request, body: DRMIn):
     doc = body.model_dump()
     doc["created_at"] = datetime.utcnow().isoformat()
     r = await db.drm_declarations.insert_one(doc)
-    doc["id"] = str(r.inserted_id)
-    return doc
+    doc["_id"] = r.inserted_id
+    return _oid(doc)
 
 
 @router.get("/api/drm/{did}")
@@ -193,8 +193,8 @@ async def create_dae(request: Request, body: DAEIn):
     doc["type_doc"] = doc["type_doc"].upper()
     doc["created_at"] = datetime.utcnow().isoformat()
     r = await db.dae_documents.insert_one(doc)
-    doc["id"] = str(r.inserted_id)
-    return doc
+    doc["_id"] = r.inserted_id
+    return _oid(doc)
 
 
 @router.get("/api/dae/{did}")
@@ -298,8 +298,8 @@ async def create_certificat(request: Request, body: CertificatIn):
     doc = body.model_dump()
     doc["created_at"] = datetime.utcnow().isoformat()
     r = await db.certificats_ab.insert_one(doc)
-    doc["id"] = str(r.inserted_id)
-    return doc
+    doc["_id"] = r.inserted_id
+    return _oid(doc)
 
 
 @router.get("/api/certificats/{cid}")
