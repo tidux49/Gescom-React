@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Sidebar, MobileNav } from '@/components/Sidebar';
 
 import Dashboard from '@/pages/dashboard/Dashboard';
@@ -96,7 +96,8 @@ import ModesReglement from '@/pages/parametres/ModesReglement';
 import Transporteurs from '@/pages/parametres/Transporteurs';
 import Societe from '@/pages/parametres/Societe';
 
-function Layout({ children }: { children: React.ReactNode }) {
+/** Layout avec sidebar — utilisé par toutes les pages SAUF le dashboard */
+function Layout() {
   return (
     <div className="flex min-h-screen bg-background">
       {/* Sidebar desktop — sticky, hauteur écran */}
@@ -108,7 +109,7 @@ function Layout({ children }: { children: React.ReactNode }) {
         <MobileNav />
 
         <main className="flex-1 min-w-0">
-          {children}
+          <Outlet />
         </main>
       </div>
     </div>
@@ -118,12 +119,15 @@ function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <BrowserRouter>
-      <Layout>
-        <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Routes>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-          {/* Dashboard */}
-          <Route path="/dashboard" element={<Dashboard />} />
+        {/* Dashboard — propre layout full-page (navbar Gescom'fly, pas de sidebar) */}
+        <Route path="/dashboard" element={<Dashboard />} />
+
+        {/* Toutes les autres pages — layout sidebar */}
+        <Route element={<Layout />}>
+          {/* (ancrage vide pour catch-all sous Layout) */}
 
           {/* Clients */}
           <Route path="/clients" element={<ClientList />} />
@@ -248,8 +252,8 @@ export default function App() {
           <Route path="/lots/new" element={<LotForm />} />
           <Route path="/lots/:code_lot/edit" element={<LotForm />} />
           <Route path="/lots/:code_lot/ventes" element={<LotVentes />} />
-        </Routes>
-      </Layout>
+        </Route>
+      </Routes>
     </BrowserRouter>
   );
 }

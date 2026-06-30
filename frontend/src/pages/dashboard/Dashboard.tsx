@@ -1,302 +1,171 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import {
-  TrendingUp, FileText, ShoppingCart, Users, AlertTriangle,
-  Truck, CheckCircle, Euro, BarChart3,
+  Package, ClipboardList, Bell, RefreshCw,
+  Users, ShoppingBag, Landmark, UsersRound,
+  Mail, PackageCheck, CalendarDays, Star,
+  Layers, ReceiptText,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { api, type FactureStats, type CommandeStats } from '@/lib/api';
+import { GescomNavbar } from '@/components/GescomNavbar';
 
-type Stats = {
-  factures: FactureStats;
-  commandes: CommandeStats;
-  nbClients: number;
+// ─── Définition des modules ──────────────────────────────────────────────────
+
+type ModuleDef = {
+  label: string;
+  icon: React.ElementType;
+  href: string;
+  badge?: boolean;   // badge "+" creation rapide
+  coral?: boolean;   // tuile coral (action spéciale)
 };
 
-function StatCard({
-  icon: Icon, label, value, sub, color = 'primary', href,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  sub?: string;
-  color?: 'primary' | 'green' | 'destructive' | 'amber';
-  href?: string;
-}) {
-  const colorMap = {
-    primary: 'bg-primary/10 text-primary',
-    green: 'bg-green-100 text-green-700',
-    destructive: 'bg-destructive/10 text-destructive',
-    amber: 'bg-amber-100 text-amber-700',
-  };
-  const inner = (
-    <Card className="hover:shadow-md transition-shadow cursor-pointer">
-      <CardContent className="flex items-center gap-4 py-5">
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${colorMap[color]}`}>
-          <Icon className="h-5 w-5" />
-        </div>
-        <div>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label}</p>
-          <p className="text-2xl font-bold leading-tight">{value}</p>
-          {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
-        </div>
-      </CardContent>
-    </Card>
+const MODULES: ModuleDef[] = [
+  { label: 'Articles',         icon: Package,      href: '/articles' },
+  { label: 'Devis',            icon: ClipboardList, href: '/devis',          badge: true },
+  { label: 'Échéances',        icon: Bell,          href: '/encaissements' },
+  { label: 'Envoi gestion co', icon: RefreshCw,     href: '#',               coral: true },
+  { label: 'Clients',          icon: Users,         href: '/clients' },
+  { label: 'Commandes',        icon: ShoppingBag,   href: '/commandes',      badge: true },
+  { label: 'Caisse',           icon: Landmark,      href: '/encaissements' },
+  { label: 'Salon',            icon: UsersRound,    href: '/grc' },
+  { label: 'Mailing',          icon: Mail,          href: '#' },
+  { label: 'BL',               icon: PackageCheck,  href: '/bons-livraison', badge: true },
+  { label: 'Planning',         icon: CalendarDays,  href: '/planning' },
+  { label: 'GRC',              icon: Star,          href: '/grc' },
+  { label: 'Stocks',           icon: Layers,        href: '/stocks' },
+  { label: 'Factures',         icon: ReceiptText,   href: '/factures',       badge: true },
+];
+
+// ─── Tuile individuelle ──────────────────────────────────────────────────────
+
+function ModuleTile({ label, icon: Icon, href, badge, coral }: ModuleDef) {
+  const bg = coral ? 'bg-[#e8664a] hover:bg-[#d95a3e]' : 'bg-[#009688] hover:bg-[#00877a]';
+
+  return (
+    <Link
+      to={href}
+      className={`
+        relative flex flex-col items-center justify-center gap-2
+        rounded-lg ${bg} text-white
+        aspect-square w-full
+        transition-all duration-150 active:scale-95 shadow-sm hover:shadow-md
+        group
+      `}
+    >
+      {/* Badge "+" en haut à gauche */}
+      {badge && (
+        <span className="
+          absolute top-2 left-2.5
+          text-white font-bold text-base leading-none
+          opacity-90 group-hover:opacity-100
+        ">
+          +
+        </span>
+      )}
+
+      {/* Icône */}
+      <Icon
+        className="h-10 w-10 text-white"
+        strokeWidth={1.5}
+        aria-hidden
+      />
+
+      {/* Label */}
+      <span className="text-[11px] font-semibold text-center leading-tight px-1 tracking-wide">
+        {label}
+      </span>
+    </Link>
   );
-  return href ? <Link to={href}>{inner}</Link> : inner;
 }
 
-function MiniBar({ value, max, label }: { value: number; max: number; label: string }) {
-  const pct = max > 0 ? (value / max) * 100 : 0;
+// ─── Placeholder widget (Phase 2) ────────────────────────────────────────────
+
+function WidgetPlaceholder({ title }: { title: string }) {
   return (
-    <div className="space-y-1">
-      <div className="flex justify-between text-xs">
-        <span className="text-muted-foreground truncate max-w-[120px]">{label}</span>
-        <span className="font-medium tabular-nums">
-          {value.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}
-        </span>
+    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+      <div className="flex items-center justify-between px-3 py-2 bg-[#009688]">
+        <span className="text-xs font-semibold text-white tracking-wide">{title}</span>
+        <RefreshCw className="h-3.5 w-3.5 text-white/70" />
       </div>
-      <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-        <div
-          className="h-full rounded-full bg-primary transition-all duration-500"
-          style={{ width: `${pct}%` }}
-        />
+      <div className="px-3 py-4 flex items-center justify-center min-h-[80px]">
+        <div className="h-2 w-24 rounded bg-gray-100 animate-pulse" />
       </div>
     </div>
   );
 }
+
+// ─── Dashboard principal ─────────────────────────────────────────────────────
 
 export default function Dashboard() {
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    Promise.all([
-      api.factures.stats(),
-      api.commandes.stats(),
-      api.clients.list('', 0, 1),
-    ]).then(([factures, commandes, clients]) => {
-      setStats({ factures, commandes, nbClients: clients.total });
-    }).catch(e => setError((e as Error).message))
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) return (
-    <div className="container mx-auto max-w-5xl px-6 py-12">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 mb-8">
-        {[...Array(4)].map((_, i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />)}
-      </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {[...Array(4)].map((_, i) => <div key={i} className="h-52 animate-pulse rounded-xl bg-muted" />)}
-      </div>
-    </div>
-  );
-
-  if (error) return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
-      <AlertTriangle className="h-8 w-8 text-destructive" />
-      <p className="text-muted-foreground">{error}</p>
-    </div>
-  );
-
-  if (!stats) return null;
-
-  const { factures, commandes } = stats;
-
-  // Calculs agrégés
-  const caPayé = factures.par_statut.find(s => s._id === 'payee')?.total_ttc ?? 0;
-  const caEmis = factures.par_statut
-    .filter(s => ['emise', 'partiellement_payee'].includes(s._id))
-    .reduce((a, s) => a + s.total_ttc - (s.montant_paye ?? 0), 0);
-  const nbFacturesEnRetard = factures.nb_retard;
-  const nbCommandesCours = factures.nb_commandes_cours;
-
-  // CA mensuel
-  const parMois = factures.par_mois;
-  const maxMois = Math.max(...parMois.map(m => m.ca_ttc), 1);
-
-  // Top clients commandes
-  const topClients = commandes.top_clients.slice(0, 5);
-  const maxCA = Math.max(...topClients.map(c => c.ca_ht), 1);
-
-  // Statuts commandes
-  const cmdParStatut = Object.fromEntries(
-    commandes.par_statut.map(s => [s._id, s])
-  );
+  const [activeMenu, setActiveMenu] = useState<string | undefined>(undefined);
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero */}
-      <div className="border-b bg-card">
-        <div className="container mx-auto max-w-5xl px-6 py-8 animate-fade-in">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <BarChart3 className="h-5 w-5 text-primary" />
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight">Tableau de bord</h1>
+    <div className="flex flex-col min-h-screen bg-[#f2f2f2]">
+
+      {/* Navbar + barre société */}
+      <GescomNavbar activeMenu={activeMenu} onMenuClick={setActiveMenu} />
+
+      {/* Contenu principal — layout 60/40 */}
+      <div className="flex flex-1 overflow-hidden lg:flex-row flex-col">
+
+        {/* ── Colonne gauche : grille de modules (60%) ── */}
+        <section
+          className="
+            lg:w-[60%] w-full
+            flex flex-col
+            bg-[#f2f2f2]
+            p-4 md:p-6
+            overflow-y-auto
+          "
+        >
+          {/* Grille 4 colonnes → 2 colonnes sur mobile */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
+            {MODULES.map(mod => (
+              <ModuleTile key={mod.label} {...mod} />
+            ))}
           </div>
-          <p className="text-sm text-muted-foreground pl-13">
-            Vue d'ensemble de l'activité commerciale
+
+          {/* Version en bas de la zone modules */}
+          <p className="mt-auto pt-6 text-[10px] text-gray-400 text-right pr-1">
+            3.27.7.6 du 30/06/2026
           </p>
-        </div>
-      </div>
+        </section>
 
-      <div className="container mx-auto max-w-5xl px-6 py-8 space-y-8 animate-fade-in">
+        {/* ── Séparateur vertical (desktop) ── */}
+        <div className="hidden lg:block w-px bg-gray-300 shrink-0" />
 
-        {/* KPIs */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard
-            icon={Euro} label="CA encaissé" color="green"
-            value={caPayé.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}
-            href="/factures?statut=payee"
-          />
-          <StatCard
-            icon={AlertTriangle} label="Impayés" color="destructive"
-            value={caEmis.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}
-            sub={nbFacturesEnRetard > 0 ? `${nbFacturesEnRetard} en retard` : undefined}
-            href="/factures?statut=emise"
-          />
-          <StatCard
-            icon={ShoppingCart} label="Cmdes en cours" color="amber"
-            value={String(nbCommandesCours)}
-            href="/commandes?statut=confirmee"
-          />
-          <StatCard
-            icon={Users} label="Clients" color="primary"
-            value={String(stats.nbClients)}
-            href="/clients"
-          />
-        </div>
-
-        {/* Alertes impayés en retard */}
-        {nbFacturesEnRetard > 0 && (
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-destructive/30 bg-destructive/5 px-5 py-4">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
-              <div>
-                <p className="font-medium text-sm">
-                  {nbFacturesEnRetard} facture{nbFacturesEnRetard > 1 ? 's' : ''} en retard de paiement
-                </p>
-                <p className="text-xs text-muted-foreground">Échéance dépassée, relance recommandée</p>
-              </div>
-            </div>
-            <Link to="/factures?statut=emise">
-              <Button variant="destructive" size="sm">Voir</Button>
-            </Link>
+        {/* ── Colonne droite : widgets KPI (40%) ── */}
+        {/* Phase 2 remplira ces widgets avec données réelles */}
+        <section
+          className="
+            lg:w-[40%] w-full
+            bg-[#f7f7f7]
+            p-4 md:p-5
+            overflow-y-auto
+            flex flex-col gap-3
+          "
+        >
+          {/* Rangée haute : 2 widgets côte à côte */}
+          <div className="grid grid-cols-2 gap-3">
+            <WidgetPlaceholder title="Dernier client" />
+            <WidgetPlaceholder title="Chiffre d'affaires" />
           </div>
-        )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* Rangée milieu */}
+          <div className="grid grid-cols-2 gap-3">
+            <WidgetPlaceholder title="Nombre de passages" />
+            <WidgetPlaceholder title="Top 10 ventes" />
+          </div>
 
-          {/* CA mensuel */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-primary" /> CA mensuel (TTC)
-              </CardTitle>
-              <CardDescription>12 derniers mois — factures émises</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {parMois.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-8">Aucune donnée</p>
-              ) : (
-                <div className="space-y-3">
-                  {parMois.map(m => (
-                    <MiniBar key={m._id} label={m._id} value={m.ca_ttc} max={maxMois} />
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {/* Panier moyen */}
+          <WidgetPlaceholder title="Panier moyen journalier" />
 
-          {/* Top clients */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-primary" /> Top clients
-              </CardTitle>
-              <CardDescription>Chiffre d'affaires HT — commandes confirmées</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {topClients.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-8">Aucune donnée</p>
-              ) : (
-                <div className="space-y-3">
-                  {topClients.map(c => (
-                    <MiniBar key={c._id} label={c.client_nom} value={c.ca_ht} max={maxCA} />
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {/* Actualités */}
+          <WidgetPlaceholder title="Actualités" />
 
-          {/* Statuts commandes */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ShoppingCart className="h-4 w-4 text-primary" /> Commandes par statut
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { key: 'brouillon', label: 'Brouillon', icon: FileText, color: 'text-muted-foreground' },
-                  { key: 'confirmee', label: 'Confirmées', icon: CheckCircle, color: 'text-primary' },
-                  { key: 'bl', label: 'BL', icon: Truck, color: 'text-amber-600' },
-                  { key: 'facturee', label: 'Facturées', icon: FileText, color: 'text-green-600' },
-                ].map(({ key, label, icon: Icon, color }) => (
-                  <Link key={key} to={`/commandes?statut=${key}`}>
-                    <div className="flex items-center gap-3 rounded-lg border p-3 hover:bg-muted/50 transition-colors">
-                      <Icon className={`h-5 w-5 shrink-0 ${color}`} />
-                      <div>
-                        <p className="text-xs text-muted-foreground">{label}</p>
-                        <p className="text-xl font-bold">{cmdParStatut[key]?.count ?? 0}</p>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          {/* Horloge */}
+          <WidgetPlaceholder title="Horloge" />
+        </section>
 
-          {/* Statuts factures */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-primary" /> Factures par statut
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {[
-                  { key: 'emise', label: 'Émises', color: 'bg-primary' },
-                  { key: 'partiellement_payee', label: 'Partiellement réglées', color: 'bg-amber-500' },
-                  { key: 'payee', label: 'Payées', color: 'bg-green-500' },
-                  { key: 'annulee', label: 'Annulées', color: 'bg-muted-foreground' },
-                ].map(({ key, label, color }) => {
-                  const s = factures.par_statut.find(x => x._id === key);
-                  const count = s?.count ?? 0;
-                  const total = factures.par_statut.reduce((a, x) => a + x.count, 0) || 1;
-                  return (
-                    <Link key={key} to={`/factures?statut=${key}`}>
-                      <div className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-muted/50 transition-colors">
-                        <div className={`h-2.5 w-2.5 rounded-full shrink-0 ${color}`} />
-                        <span className="text-sm flex-1">{label}</span>
-                        <Badge variant="secondary" className="text-xs">{count}</Badge>
-                        <span className="text-xs text-muted-foreground w-10 text-right">
-                          {Math.round((count / total) * 100)}%
-                        </span>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
       </div>
     </div>
   );
