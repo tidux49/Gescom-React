@@ -238,15 +238,15 @@ export default function FournisseurForm() {
                 )}
                 {form.interlocuteurs.map((itl, i) => (
                   <div key={i} className="grid grid-cols-4 gap-2 items-end border rounded-lg p-3">
-                    <div className="space-y-1.5"><Label>Nom</Label>
-                      <Input value={itl.nom} onChange={e => { const u = [...form.interlocuteurs]; u[i] = { ...u[i], nom: e.target.value }; set('interlocuteurs', u); }} /></div>
-                    <div className="space-y-1.5"><Label>Fonction</Label>
-                      <Input value={itl.fonction} onChange={e => { const u = [...form.interlocuteurs]; u[i] = { ...u[i], fonction: e.target.value }; set('interlocuteurs', u); }} /></div>
-                    <div className="space-y-1.5"><Label>Email</Label>
-                      <Input type="email" value={itl.email} onChange={e => { const u = [...form.interlocuteurs]; u[i] = { ...u[i], email: e.target.value }; set('interlocuteurs', u); }} /></div>
+                    <div className="space-y-1.5"><Label htmlFor={`itl-nom-${i}`}>Nom</Label>
+                      <Input id={`itl-nom-${i}`} placeholder="Prénom Nom" value={itl.nom} onChange={e => { const u = [...form.interlocuteurs]; u[i] = { ...u[i], nom: e.target.value }; set('interlocuteurs', u); }} /></div>
+                    <div className="space-y-1.5"><Label htmlFor={`itl-fct-${i}`}>Fonction</Label>
+                      <Input id={`itl-fct-${i}`} value={itl.fonction} onChange={e => { const u = [...form.interlocuteurs]; u[i] = { ...u[i], fonction: e.target.value }; set('interlocuteurs', u); }} /></div>
+                    <div className="space-y-1.5"><Label htmlFor={`itl-email-${i}`}>Email</Label>
+                      <Input id={`itl-email-${i}`} type="email" value={itl.email} onChange={e => { const u = [...form.interlocuteurs]; u[i] = { ...u[i], email: e.target.value }; set('interlocuteurs', u); }} /></div>
                     <div className="flex gap-2">
-                      <div className="flex-1 space-y-1.5"><Label>Tél.</Label>
-                        <Input value={itl.tel} onChange={e => { const u = [...form.interlocuteurs]; u[i] = { ...u[i], tel: e.target.value }; set('interlocuteurs', u); }} /></div>
+                      <div className="flex-1 space-y-1.5"><Label htmlFor={`itl-tel-${i}`}>Tél.</Label>
+                        <Input id={`itl-tel-${i}`} value={itl.tel} onChange={e => { const u = [...form.interlocuteurs]; u[i] = { ...u[i], tel: e.target.value }; set('interlocuteurs', u); }} /></div>
                       <Button type="button" variant="ghost" size="icon" className="mt-auto text-destructive hover:text-destructive"
                         onClick={() => set('interlocuteurs', form.interlocuteurs.filter((_, j) => j !== i))}>
                         <Trash2 className="h-4 w-4" />
@@ -353,13 +353,13 @@ export default function FournisseurForm() {
                 )}
                 {form.tarifs_lots.map((t, i) => (
                   <div key={i} className="grid grid-cols-3 gap-2 items-end border rounded-lg p-3">
-                    <div className="space-y-1.5"><Label>Référence</Label>
-                      <Input value={t.reference} onChange={e => { const u = [...form.tarifs_lots]; u[i] = { ...u[i], reference: e.target.value }; set('tarifs_lots', u); }} /></div>
-                    <div className="space-y-1.5"><Label>Désignation</Label>
-                      <Input value={t.designation} onChange={e => { const u = [...form.tarifs_lots]; u[i] = { ...u[i], designation: e.target.value }; set('tarifs_lots', u); }} /></div>
+                    <div className="space-y-1.5"><Label htmlFor={`tl-ref-${i}`}>Référence</Label>
+                      <Input id={`tl-ref-${i}`} value={t.reference} onChange={e => { const u = [...form.tarifs_lots]; u[i] = { ...u[i], reference: e.target.value }; set('tarifs_lots', u); }} /></div>
+                    <div className="space-y-1.5"><Label htmlFor={`tl-des-${i}`}>Désignation</Label>
+                      <Input id={`tl-des-${i}`} value={t.designation} onChange={e => { const u = [...form.tarifs_lots]; u[i] = { ...u[i], designation: e.target.value }; set('tarifs_lots', u); }} /></div>
                     <div className="flex gap-2">
-                      <div className="flex-1 space-y-1.5"><Label>Prix HT (€)</Label>
-                        <Input type="number" step="0.0001" value={t.prix} onChange={e => { const u = [...form.tarifs_lots]; u[i] = { ...u[i], prix: e.target.value }; set('tarifs_lots', u); }} /></div>
+                      <div className="flex-1 space-y-1.5"><Label htmlFor={`tl-prix-${i}`}>Prix HT (€)</Label>
+                        <Input id={`tl-prix-${i}`} type="number" step="0.0001" value={t.prix} onChange={e => { const u = [...form.tarifs_lots]; u[i] = { ...u[i], prix: e.target.value }; set('tarifs_lots', u); }} /></div>
                       <Button type="button" variant="ghost" size="icon" className="mt-auto text-destructive hover:text-destructive"
                         onClick={() => set('tarifs_lots', form.tarifs_lots.filter((_, j) => j !== i))}>
                         <Trash2 className="h-4 w-4" />

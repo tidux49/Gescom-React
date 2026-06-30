@@ -231,16 +231,16 @@ export default function CommandeForm() {
                 </CardHeader>
                 {!memeAdresseLiv ? (
                   <CardContent className="space-y-3">
-                    <div className="space-y-1.5"><Label>Nom destinataire</Label><Input value={adrLivNom} onChange={e => setAdrLivNom(e.target.value)} /></div>
-                    <div className="space-y-1.5"><Label>Adresse</Label><Input value={adrLiv} onChange={e => setAdrLiv(e.target.value)} /></div>
-                    <div className="space-y-1.5"><Label>Complément</Label><Input value={adrLivSuite} onChange={e => setAdrLivSuite(e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="adr_liv_nom">Nom destinataire</Label><Input id="adr_liv_nom" value={adrLivNom} onChange={e => setAdrLivNom(e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="adr_liv">Adresse</Label><Input id="adr_liv" value={adrLiv} onChange={e => setAdrLiv(e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="adr_liv_suite">Complément</Label><Input id="adr_liv_suite" value={adrLivSuite} onChange={e => setAdrLivSuite(e.target.value)} /></div>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1.5"><Label>Code postal</Label><Input value={cpLiv} onChange={e => setCpLiv(e.target.value)} /></div>
-                      <div className="space-y-1.5"><Label>Ville</Label><Input value={villeLiv} onChange={e => setVilleLiv(e.target.value)} /></div>
+                      <div className="space-y-1.5"><Label htmlFor="cp_liv">Code postal</Label><Input id="cp_liv" value={cpLiv} onChange={e => setCpLiv(e.target.value)} /></div>
+                      <div className="space-y-1.5"><Label htmlFor="ville_liv">Ville</Label><Input id="ville_liv" value={villeLiv} onChange={e => setVilleLiv(e.target.value)} /></div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1.5"><Label>Pays</Label><Input value={paysLiv} onChange={e => setPaysLiv(e.target.value)} /></div>
-                      <div className="space-y-1.5"><Label>Contact</Label><Input value={contactLiv} onChange={e => setContactLiv(e.target.value)} /></div>
+                      <div className="space-y-1.5"><Label htmlFor="pays_liv">Pays</Label><Input id="pays_liv" value={paysLiv} onChange={e => setPaysLiv(e.target.value)} /></div>
+                      <div className="space-y-1.5"><Label htmlFor="contact_liv">Contact</Label><Input id="contact_liv" value={contactLiv} onChange={e => setContactLiv(e.target.value)} /></div>
                     </div>
                   </CardContent>
                 ) : (
@@ -255,12 +255,12 @@ export default function CommandeForm() {
                 <Card>
                   <CardHeader><CardTitle className="text-base">Transport & commercial</CardTitle></CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="space-y-1.5"><Label>Transporteur</Label>
-                      <Input value={transporteur} onChange={e => setTransporteur(e.target.value)} placeholder="Nom du transporteur" /></div>
-                    <div className="space-y-1.5"><Label>Représentant</Label>
-                      <Input value={representant} onChange={e => setRepresentant(e.target.value)} /></div>
-                    <div className="space-y-1.5"><Label>Mode de règlement</Label>
-                      <select value={modeReglement} onChange={e => setModeReglement(e.target.value)} className={SEL}>
+                    <div className="space-y-1.5"><Label htmlFor="transporteur">Transporteur</Label>
+                      <Input id="transporteur" value={transporteur} onChange={e => setTransporteur(e.target.value)} placeholder="Nom du transporteur" /></div>
+                    <div className="space-y-1.5"><Label htmlFor="representant">Représentant</Label>
+                      <Input id="representant" value={representant} onChange={e => setRepresentant(e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="mode_reglement">Mode de règlement</Label>
+                      <select id="mode_reglement" value={modeReglement} onChange={e => setModeReglement(e.target.value)} className={SEL}>
                         <option value="">—</option>
                         <option>Comptant</option><option>30j net</option>
                         <option>30j fin de mois</option><option>45j fin de mois</option>
