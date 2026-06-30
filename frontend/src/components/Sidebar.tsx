@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, ShoppingCart, FileText, Bell,
   Package, Truck, ShoppingBag, Menu, X, Settings, ClipboardList, BarChart3, Wallet,
   PackageCheck, Layers, ReceiptText, Package2, Layers2, UsersRound, Tag, UserCheck, Euro, BookOpen, Landmark, FileOutput, Upload,
-  CalendarDays, Route, Car,
+  CalendarDays, Route, Car, MessageSquare, Send, Star, Gift,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 

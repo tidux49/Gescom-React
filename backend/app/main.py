@@ -50,6 +50,9 @@ from app.routes import documents_pdf as documents_pdf_router
 # Modules métier — Phase 14
 from app.routes import planning as planning_router
 
+# Modules métier — Phase 15
+from app.routes import grc as grc_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -199,6 +202,23 @@ async def lifespan(app: FastAPI):
     await db.tournees.create_index([("date_tournee", 1), ("chauffeur_code", 1)])
     await db.bons_livraison.create_index("tournee_id", sparse=True)
 
+    # Index GRC & Campagnes — Phase 15
+    await db.grc_evenements.create_index("client_id")
+    await db.grc_evenements.create_index("statut")
+    await db.grc_evenements.create_index([("created_at", -1)])
+    await db.campagnes_mail.create_index("statut")
+    await db.campagnes_mail.create_index([("created_at", -1)])
+    await db.campagnes_sms.create_index("statut")
+    await db.campagnes_sms.create_index([("created_at", -1)])
+    await db.grc_fidelite_clients.create_index("client_id", unique=True)
+    await db.grc_fidelite_clients.create_index("ca_fidelite")
+    await db.grc_fidelite_historique.create_index("client_id")
+    await db.grc_fidelite_historique.create_index([("created_at", -1)])
+    await db.cartes_cadeaux.create_index("num_carte", unique=True)
+    await db.cartes_cadeaux.create_index("code_client", sparse=True)
+    await db.cartes_cadeaux.create_index("carte_valide")
+    await db.cartes_cadeaux.create_index("soldee")
+
     try:
         yield
     finally:
@@ -271,6 +291,9 @@ app.include_router(documents_pdf_router.router)
 
 # Modules métier — Phase 14
 app.include_router(planning_router.router)
+
+# Modules métier — Phase 15
+app.include_router(grc_router.router)
 
 
 @app.get("/api/health")
