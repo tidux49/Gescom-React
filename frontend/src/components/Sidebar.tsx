@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, ShoppingCart, FileText, Bell,
   Package, Truck, ShoppingBag, Menu, X, Settings, ClipboardList, BarChart3, Wallet,
   PackageCheck, Layers, ReceiptText, Package2, Layers2, UsersRound, Tag, UserCheck, Euro, BookOpen, Landmark, FileOutput, Upload,
-  CalendarDays, Route, Car, MessageSquare, Send, Star, Gift,
+  CalendarDays, Route, Car, MessageSquare, Send, Star, Gift, AlertTriangle, SlidersHorizontal,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -55,10 +55,12 @@ const NAV_PLANNING = [
 ];
 
 const NAV_GRC = [
-  { to: '/grc',                label: 'Historique GRC',   icon: MessageSquare },
-  { to: '/grc/campagnes',      label: 'Campagnes',        icon: Send },
-  { to: '/grc/fidelite',       label: 'Fidélité',         icon: Star },
-  { to: '/grc/cartes-cadeaux', label: 'Cartes cadeaux',   icon: Gift },
+  { to: '/grc',                   label: 'Historique GRC',   icon: MessageSquare },
+  { to: '/grc/alertes',           label: 'Alertes',          icon: AlertTriangle },
+  { to: '/grc/campagnes',         label: 'Campagnes',        icon: Send },
+  { to: '/grc/fidelite',          label: 'Fidélité',         icon: Star },
+  { to: '/grc/cartes-cadeaux',    label: 'Cartes cadeaux',   icon: Gift },
+  { to: '/grc/parametres',        label: 'Paramètres GRC',   icon: SlidersHorizontal },
 ];
 
 interface NavItemProps {

@@ -90,13 +90,16 @@ class EvenementIn(BaseModel):
     client_id: str
     titre: str
     description: str = ""
-    type_event: str = ""           # libre (ex: "Appel", "Email", "RDV")
-    statut: str = "en_cours"       # en_cours | termine | mail_prepare | mail_transmis | mail_erreur
-    priorite: str = "niv3"         # niv1 … niv5
-    moyen_commu: str = "MAIL"      # clé libre ou id moyen_commu
-    date_evenement: str = ""       # YYYY-MM-DD, vide = aujourd'hui
+    type_event: str = ""             # libre ou libellé issu de types-intervention
+    type_intervention_id: str = ""   # id du référentiel LISTE_GRC_TYPE_INTERVENTION
+    statut: str = "en_cours"         # en_cours | termine | mail_prepare | mail_transmis | mail_erreur
+    priorite: str = "niv3"           # niv1 … niv5
+    moyen_commu: str = "MAIL"        # clé libre ou id moyen_commu
+    date_evenement: str = ""         # YYYY-MM-DD, vide = aujourd'hui
+    heure_evenement: str = ""        # HH:MM — SAI_EveHeure dans FICHE_GRC_EVENEMENT.WDW
     resolution: str = ""
-    assigne_a: str = ""
+    assigne_a: str = ""              # CB_EveIntervenant1
+    intervenant2: str = ""           # CB_EveIntervenant2 dans FICHE_GRC_EVENEMENT.WDW
 
 
 @router.get("/api/grc/evenements")
@@ -853,3 +856,405 @@ async def delete_carte_cadeau(num_carte: str, request: Request):
     if doc.get("soldee"):
         raise HTTPException(409, "Impossible de supprimer une carte soldée")
     await db.cartes_cadeaux.delete_one({"num_carte": num_carte})
+
+
+# ─── TYPES D'INTERVENTION ────────────────────────────────────────────────────
+# Source : LISTE_GRC_TYPE_INTERVENTION.WDW
+# Champs : libelle (COL_Libelle), verrouille (COL_Verrouille)
+
+class TypeInterventionIn(BaseModel):
+    libelle: str
+    verrouille: bool = False
+
+
+@router.get("/api/grc/types-intervention")
+async def list_types_intervention(request: Request, q: Optional[str] = None):
+    db = request.app.state.db
+    filt: dict = {}
+    if q:
+        filt["libelle"] = {"$regex": q, "$options": "i"}
+    docs = await db.grc_types_intervention.find(filt).sort("libelle", 1).to_list(200)
+    return [_id(d) for d in docs]
+
+
+@router.post("/api/grc/types-intervention", status_code=201)
+async def create_type_intervention(body: TypeInterventionIn, request: Request):
+    db = request.app.state.db
+    doc = body.model_dump()
+    doc["created_at"] = _now()
+    res = await db.grc_types_intervention.insert_one(doc)
+    doc["_id"] = res.inserted_id
+    return _id(doc)
+
+
+@router.put("/api/grc/types-intervention/{tid}")
+async def update_type_intervention(tid: str, body: TypeInterventionIn, request: Request):
+    db = request.app.state.db
+    existing = await db.grc_types_intervention.find_one({"_id": ObjectId(tid)})
+    if not existing:
+        raise HTTPException(404, "Type d'intervention introuvable")
+    if existing.get("verrouille"):
+        raise HTTPException(409, "Ce type d'intervention est verrouillé")
+    upd = body.model_dump()
+    upd["updated_at"] = _now()
+    await db.grc_types_intervention.update_one({"_id": ObjectId(tid)}, {"$set": upd})
+    doc = await db.grc_types_intervention.find_one({"_id": ObjectId(tid)})
+    return _id(doc)
+
+
+@router.delete("/api/grc/types-intervention/{tid}", status_code=204)
+async def delete_type_intervention(tid: str, request: Request):
+    db = request.app.state.db
+    existing = await db.grc_types_intervention.find_one({"_id": ObjectId(tid)})
+    if not existing:
+        raise HTTPException(404, "Type d'intervention introuvable")
+    if existing.get("verrouille"):
+        raise HTTPException(409, "Ce type d'intervention est verrouillé (COL_Verrouille)")
+    await db.grc_types_intervention.delete_one({"_id": ObjectId(tid)})
+
+
+# ─── UTILISATEURS GRC ────────────────────────────────────────────────────────
+# Source : LISTE_GRC_UTILISATEURS.WDW, FICHE_GRC_UTILISATEUR.WDW
+# Colonnes : COL_NomComplet, COL_NOM, COL_Vendeur, COL_Intervenant, COL_Administrateur, COL_Code
+
+class UtilisateurGRCIn(BaseModel):
+    code: str                        # COL_Code
+    nom_complet: str                 # COL_NomComplet
+    nom: str = ""                    # COL_NOM
+    vendeur: bool = False            # COL_Vendeur
+    intervenant: bool = True         # COL_Intervenant
+    administrateur: bool = False     # COL_Administrateur
+    actif: bool = True
+
+
+@router.get("/api/grc/utilisateurs")
+async def list_utilisateurs_grc(
+    request: Request,
+    q: Optional[str] = None,
+    intervenant: Optional[bool] = None,
+):
+    db = request.app.state.db
+    filt: dict = {}
+    if q:
+        filt["$or"] = [
+            {"nom_complet": {"$regex": q, "$options": "i"}},
+            {"code": {"$regex": q, "$options": "i"}},
+        ]
+    if intervenant is not None:
+        filt["intervenant"] = intervenant
+    docs = await db.grc_utilisateurs.find(filt).sort("nom_complet", 1).to_list(500)
+    return [_id(d) for d in docs]
+
+
+@router.post("/api/grc/utilisateurs", status_code=201)
+async def create_utilisateur_grc(body: UtilisateurGRCIn, request: Request):
+    db = request.app.state.db
+    body.code = body.code.upper()
+    existing = await db.grc_utilisateurs.find_one({"code": body.code})
+    if existing:
+        raise HTTPException(409, f"Code utilisateur GRC '{body.code}' déjà utilisé")
+    doc = body.model_dump()
+    doc["created_at"] = _now()
+    res = await db.grc_utilisateurs.insert_one(doc)
+    doc["_id"] = res.inserted_id
+    return _id(doc)
+
+
+@router.put("/api/grc/utilisateurs/{code}")
+async def update_utilisateur_grc(code: str, body: UtilisateurGRCIn, request: Request):
+    db = request.app.state.db
+    existing = await db.grc_utilisateurs.find_one({"code": code.upper()})
+    if not existing:
+        raise HTTPException(404, "Utilisateur GRC introuvable")
+    upd = body.model_dump()
+    upd["code"] = code.upper()
+    upd["updated_at"] = _now()
+    await db.grc_utilisateurs.update_one({"code": code.upper()}, {"$set": upd})
+    doc = await db.grc_utilisateurs.find_one({"code": code.upper()})
+    return _id(doc)
+
+
+@router.delete("/api/grc/utilisateurs/{code}", status_code=204)
+async def delete_utilisateur_grc(code: str, request: Request):
+    db = request.app.state.db
+    existing = await db.grc_utilisateurs.find_one({"code": code.upper()})
+    if not existing:
+        raise HTTPException(404, "Utilisateur GRC introuvable")
+    await db.grc_utilisateurs.delete_one({"code": code.upper()})
+
+
+# ─── ALERTES GRC ─────────────────────────────────────────────────────────────
+# Sources : FICHE_GRC_ALERTE.WDW, LISTE_GRC_ALERTES.WDW, FI_GRC_TDB_ALERTE.wdw
+# Statuts : en_attente | traite | repoussee
+# Priorités : niv1 … niv5
+# Multi-clients : TB_ClientsAssocies (COL_Code, COL_Nom, COL_ID)
+
+class AlerteIn(BaseModel):
+    titre: str                           # SAI_AlerteTitre
+    descriptif: str = ""                 # SAI_AlerteDescriptif
+    date_alerte: str = ""                # SAI_AlerteDate  (YYYY-MM-DD)
+    heure_alerte: str = ""               # SAI_AlerteHeure (HH:MM)
+    priorite: str = "niv3"              # CB_AlertePriorite : niv1 … niv5
+    intervenant1: str = ""              # CB_AlerteIntervenant1
+    intervenant2: str = ""              # CB_AlerteIntervenant2 / TB_Intervenants2
+    client_ids: List[str] = []          # TB_ClientsAssocies — multi-clients
+    archivee: bool = False              # INT_FiltreInclureAlerteArchivee
+
+
+@router.get("/api/grc/alertes")
+async def list_alertes(
+    request: Request,
+    statut: Optional[str] = None,
+    priorite: Optional[str] = None,
+    client_id: Optional[str] = None,
+    archivee: Optional[bool] = None,
+    q: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 50,
+):
+    db = request.app.state.db
+    filt: dict = {}
+    if statut:
+        filt["statut"] = statut
+    if priorite:
+        filt["priorite"] = priorite
+    if client_id:
+        filt["client_ids"] = client_id
+    if archivee is not None:
+        filt["archivee"] = archivee
+    else:
+        # Par défaut : non archivées seulement (INT_FiltreInclureAlerteNonArchivee)
+        filt["archivee"] = False
+    if q:
+        filt["$or"] = [
+            {"titre": {"$regex": q, "$options": "i"}},
+            {"descriptif": {"$regex": q, "$options": "i"}},
+        ]
+    total = await db.grc_alertes.count_documents(filt)
+    docs = (
+        await db.grc_alertes.find(filt)
+        .sort([("priorite", 1), ("date_alerte", 1)])
+        .skip(skip)
+        .limit(limit)
+        .to_list(limit)
+    )
+    return {"total": total, "items": [_id(d) for d in docs]}
+
+
+@router.post("/api/grc/alertes", status_code=201)
+async def create_alerte(body: AlerteIn, request: Request):
+    db = request.app.state.db
+    doc = body.model_dump()
+    if not doc["date_alerte"]:
+        doc["date_alerte"] = _now().strftime("%Y-%m-%d")
+    doc["statut"] = "en_attente"
+    doc["date_traitement"] = None
+    doc["intervenant_traitement"] = ""
+    doc["created_at"] = _now()
+    res = await db.grc_alertes.insert_one(doc)
+    doc["_id"] = res.inserted_id
+    return _id(doc)
+
+
+@router.get("/api/grc/alertes/{aid}")
+async def get_alerte(aid: str, request: Request):
+    db = request.app.state.db
+    doc = await db.grc_alertes.find_one({"_id": ObjectId(aid)})
+    if not doc:
+        raise HTTPException(404, "Alerte introuvable")
+    return _id(doc)
+
+
+@router.put("/api/grc/alertes/{aid}")
+async def update_alerte(aid: str, body: AlerteIn, request: Request):
+    db = request.app.state.db
+    existing = await db.grc_alertes.find_one({"_id": ObjectId(aid)})
+    if not existing:
+        raise HTTPException(404, "Alerte introuvable")
+    upd = body.model_dump()
+    upd["updated_at"] = _now()
+    await db.grc_alertes.update_one({"_id": ObjectId(aid)}, {"$set": upd})
+    doc = await db.grc_alertes.find_one({"_id": ObjectId(aid)})
+    return _id(doc)
+
+
+@router.post("/api/grc/alertes/{aid}/traiter")
+async def traiter_alerte(
+    aid: str,
+    request: Request,
+    intervenant: str = "",
+):
+    """Marque l'alerte comme traitée — BT_Traiter dans FICHE_GRC_ALERTE.WDW"""
+    db = request.app.state.db
+    doc = await db.grc_alertes.find_one({"_id": ObjectId(aid)})
+    if not doc:
+        raise HTTPException(404, "Alerte introuvable")
+    if doc.get("statut") == "traite":
+        raise HTTPException(409, "Alerte déjà traitée")
+    now = _now()
+    await db.grc_alertes.update_one(
+        {"_id": ObjectId(aid)},
+        {"$set": {
+            "statut": "traite",
+            "date_traitement": now.strftime("%Y-%m-%d"),
+            "heure_traitement": now.strftime("%H:%M"),
+            "intervenant_traitement": intervenant,
+            "updated_at": now,
+        }},
+    )
+    doc = await db.grc_alertes.find_one({"_id": ObjectId(aid)})
+    return _id(doc)
+
+
+@router.post("/api/grc/alertes/{aid}/repousser")
+async def repousser_alerte(
+    aid: str,
+    request: Request,
+    nouvelle_date: str = "",
+    nouvelle_heure: str = "",
+):
+    """Repousse l'alerte — BT_Repousser + MENU_Repousser dans FICHE_GRC_ALERTE.WDW"""
+    db = request.app.state.db
+    doc = await db.grc_alertes.find_one({"_id": ObjectId(aid)})
+    if not doc:
+        raise HTTPException(404, "Alerte introuvable")
+    if doc.get("statut") == "traite":
+        raise HTTPException(409, "Impossible de repousser une alerte traitée")
+    upd: dict = {"statut": "repoussee", "updated_at": _now()}
+    if nouvelle_date:
+        upd["date_alerte"] = nouvelle_date
+    if nouvelle_heure:
+        upd["heure_alerte"] = nouvelle_heure
+    await db.grc_alertes.update_one({"_id": ObjectId(aid)}, {"$set": upd})
+    doc = await db.grc_alertes.find_one({"_id": ObjectId(aid)})
+    return _id(doc)
+
+
+@router.delete("/api/grc/alertes/{aid}", status_code=204)
+async def delete_alerte(aid: str, request: Request):
+    db = request.app.state.db
+    doc = await db.grc_alertes.find_one({"_id": ObjectId(aid)})
+    if not doc:
+        raise HTTPException(404, "Alerte introuvable")
+    await db.grc_alertes.delete_one({"_id": ObjectId(aid)})
+
+
+# ─── PUBLIPOSTAGE ─────────────────────────────────────────────────────────────
+# Source : FEN_GRC_Publipostage.wdw, FI_GRC_TDB_PUBLIPOSTAGE.wdw
+# Simplifié : template texte + liste clients → export CSV destinataires + preview
+# (Le publipostage WinDev utilise un template Word — en web on génère CSV + corps mail)
+
+class PublipostageIn(BaseModel):
+    titre: str                         # SAI_Titre
+    sujet: str = ""                    # SAI_sujet
+    corps: str = ""                    # corps du message (remplace TT_WORD)
+    cci: str = ""                      # SAI_CCI
+    support: str = "MAIL"             # CB_SUPPORT : MAIL | COURRIER | SMS
+    type_intervention: str = ""       # CB_EveTypeIntervention
+    client_ids: List[str] = []        # TABLE_ListeClient — vide = tous les clients avec email
+    filtre_famille: str = ""
+
+
+@router.get("/api/grc/publipostages")
+async def list_publipostages(
+    request: Request,
+    skip: int = 0,
+    limit: int = 50,
+):
+    db = request.app.state.db
+    total = await db.grc_publipostages.count_documents({})
+    docs = (
+        await db.grc_publipostages.find()
+        .sort("created_at", -1)
+        .skip(skip)
+        .limit(limit)
+        .to_list(limit)
+    )
+    return {"total": total, "items": [_id(d) for d in docs]}
+
+
+@router.post("/api/grc/publipostages", status_code=201)
+async def create_publipostage(body: PublipostageIn, request: Request):
+    db = request.app.state.db
+    doc = body.model_dump()
+    doc["statut"] = "brouillon"
+    doc["nb_destinataires"] = 0
+    doc["created_at"] = _now()
+    res = await db.grc_publipostages.insert_one(doc)
+    doc["_id"] = res.inserted_id
+    return _id(doc)
+
+
+@router.post("/api/grc/publipostages/{pid}/envoyer")
+async def envoyer_publipostage(pid: str, request: Request):
+    """
+    Résout la liste des destinataires et crée des événements GRC pour chaque client.
+    Miroir de BT_LANCER_MAILING dans FEN_GRC_Publipostage.wdw et FEN_GRC_Historique.wdw.
+    """
+    db = request.app.state.db
+    pub = await db.grc_publipostages.find_one({"_id": ObjectId(pid)})
+    if not pub:
+        raise HTTPException(404, "Publipostage introuvable")
+    if pub.get("statut") not in ("brouillon", "erreur"):
+        raise HTTPException(409, "Publipostage déjà lancé")
+
+    # Résolution des destinataires
+    if pub.get("client_ids"):
+        ids = [ObjectId(x) for x in pub["client_ids"]]
+        clients = await db.clients.find(
+            {"_id": {"$in": ids}}, {"_id": 1, "nom": 1, "email": 1}
+        ).to_list(10000)
+    elif pub.get("filtre_famille"):
+        clients = await db.clients.find(
+            {"famille_code": pub["filtre_famille"]}, {"_id": 1, "nom": 1, "email": 1}
+        ).to_list(10000)
+    else:
+        clients = await db.clients.find({}, {"_id": 1, "nom": 1, "email": 1}).to_list(10000)
+
+    today = _now().strftime("%Y-%m-%d")
+    # Créer un événement GRC par client (COL_Eve_ListeEnvoi → référence publipostage)
+    evenements = []
+    for c in clients:
+        cid = str(c["_id"])
+        evenements.append({
+            "client_id": cid,
+            "titre": pub.get("titre", "Publipostage"),
+            "description": pub.get("corps", ""),
+            "type_event": pub.get("type_intervention", "PUBLIPOSTAGE"),
+            "type_intervention_id": "",
+            "statut": "mail_transmis" if pub.get("support") == "MAIL" else "termine",
+            "priorite": "niv5",
+            "moyen_commu": pub.get("support", "MAIL"),
+            "date_evenement": today,
+            "heure_evenement": _now().strftime("%H:%M"),
+            "resolution": "",
+            "assigne_a": "",
+            "intervenant2": "",
+            "publipostage_id": pid,
+            "created_at": _now(),
+        })
+    if evenements:
+        await db.grc_evenements.insert_many(evenements)
+
+    nb = len(clients)
+    await db.grc_publipostages.update_one(
+        {"_id": ObjectId(pid)},
+        {"$set": {
+            "statut": "envoye",
+            "nb_destinataires": nb,
+            "date_envoi": today,
+            "updated_at": _now(),
+        }},
+    )
+    return {"message": f"Publipostage lancé ({nb} destinataires)", "nb_destinataires": nb}
+
+
+@router.delete("/api/grc/publipostages/{pid}", status_code=204)
+async def delete_publipostage(pid: str, request: Request):
+    db = request.app.state.db
+    doc = await db.grc_publipostages.find_one({"_id": ObjectId(pid)})
+    if not doc:
+        raise HTTPException(404, "Publipostage introuvable")
+    if doc.get("statut") == "envoye":
+        raise HTTPException(409, "Impossible de supprimer un publipostage déjà envoyé")
+    await db.grc_publipostages.delete_one({"_id": ObjectId(pid)})
