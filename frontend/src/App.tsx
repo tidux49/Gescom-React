@@ -58,10 +58,12 @@ import { TourneeList, TourneeForm, TourneeDetail } from '@/pages/planning/Tourne
 import ChauffeursPage                            from '@/pages/planning/ChauffeursPage';
 
 // Phase 15 — GRC & Fidélité
-import GRCPage          from '@/pages/grc/GRCPage';
-import CampagnesPage    from '@/pages/grc/CampagnesPage';
-import FidelitePage     from '@/pages/grc/FidelitePage';
+import GRCPage           from '@/pages/grc/GRCPage';
+import CampagnesPage     from '@/pages/grc/CampagnesPage';
+import FidelitePage      from '@/pages/grc/FidelitePage';
 import CartesCadeauxPage from '@/pages/grc/CartesCadeauxPage';
+import AlertesPage       from '@/pages/grc/AlertesPage';
+import ParametresGRCPage from '@/pages/grc/ParametresGRCPage';
 
 // Phase 9
 import FamilleArticleList from '@/pages/familles/FamilleArticleList';
@@ -224,9 +226,11 @@ export default function App() {
 
           {/* GRC & Fidélité — Phase 15 */}
           <Route path="/grc"                element={<GRCPage />} />
+          <Route path="/grc/alertes"        element={<AlertesPage />} />
           <Route path="/grc/campagnes"      element={<CampagnesPage />} />
           <Route path="/grc/fidelite"       element={<FidelitePage />} />
           <Route path="/grc/cartes-cadeaux" element={<CartesCadeauxPage />} />
+          <Route path="/grc/parametres"     element={<ParametresGRCPage />} />
 
           {/* Lots & Traçabilité — Phase 8 */}
           <Route path="/lots" element={<LotList />} />
