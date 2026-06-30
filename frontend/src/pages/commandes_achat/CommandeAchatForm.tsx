@@ -303,8 +303,6 @@ export default function CommandeAchatForm() {
             </div>
           </CardContent>
         </Card>
-
-        </Card>
         </TabsContent>
       </Tabs>
     </form>
