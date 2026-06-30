@@ -5,6 +5,7 @@ import {
   Package, Truck, ShoppingBag, Menu, X, Settings, ClipboardList, BarChart3, Wallet,
   PackageCheck, Layers, ReceiptText, Package2, Layers2, UsersRound, Tag, UserCheck, Euro, BookOpen, Landmark, FileOutput, Upload,
   CalendarDays, Route, Car, MessageSquare, Send, Star, Gift, AlertTriangle, SlidersHorizontal,
+  FileArchive, Leaf, FileCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -63,6 +64,12 @@ const NAV_GRC = [
   { to: '/grc/parametres',        label: 'Paramètres GRC',   icon: SlidersHorizontal },
 ];
 
+
+const NAV_DOCS_LEGAUX = [
+  { to: '/drm',          label: 'DRM',          icon: FileArchive },
+  { to: '/dae-dsa',      label: 'DAE / DSA',    icon: FileCheck },
+  { to: '/certificats',  label: 'Certificats AB', icon: Leaf },
+];
 interface NavItemProps {
   to: string;
   label: string;
@@ -144,6 +151,15 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
             GRC & Fidélité
           </p>
           {NAV_GRC.map(item => (
+            <NavItem key={item.to} {...item} onClick={onNav} />
+          ))}
+        </div>
+
+        <div className="space-y-1">
+          <p className="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            Documents légaux
+          </p>
+          {NAV_DOCS_LEGAUX.map(item => (
             <NavItem key={item.to} {...item} onClick={onNav} />
           ))}
         </div>

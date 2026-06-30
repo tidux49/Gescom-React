@@ -57,6 +57,11 @@ import PlanningPage                              from '@/pages/planning/Planning
 import { TourneeList, TourneeForm, TourneeDetail } from '@/pages/planning/TourneesPage';
 import ChauffeursPage                            from '@/pages/planning/ChauffeursPage';
 
+// Phase 16 — Documents légaux agri
+import DRMPage        from '@/pages/documents_legaux/DRMPage';
+import DAEDSAPage     from '@/pages/documents_legaux/DAEDSAPage';
+import CertificatsPage from '@/pages/documents_legaux/CertificatsPage';
+
 // Phase 15 — GRC & Fidélité
 import GRCPage           from '@/pages/grc/GRCPage';
 import CampagnesPage     from '@/pages/grc/CampagnesPage';
@@ -223,6 +228,11 @@ export default function App() {
           <Route path="/planning/tournees/new"       element={<TourneeForm />} />
           <Route path="/planning/tournees/:id"       element={<TourneeDetail />} />
           <Route path="/planning/chauffeurs"         element={<ChauffeursPage />} />
+
+          {/* Documents légaux agri — Phase 16 */}
+          <Route path="/drm"         element={<DRMPage />} />
+          <Route path="/dae-dsa"     element={<DAEDSAPage />} />
+          <Route path="/certificats" element={<CertificatsPage />} />
 
           {/* GRC & Fidélité — Phase 15 */}
           <Route path="/grc"                element={<GRCPage />} />

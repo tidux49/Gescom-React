@@ -53,6 +53,9 @@ from app.routes import planning as planning_router
 # Modules métier — Phase 15
 from app.routes import grc as grc_router
 
+# Modules métier — Phase 16
+from app.routes import documents_legaux as documents_legaux_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -228,6 +231,18 @@ async def lifespan(app: FastAPI):
     await db.cartes_cadeaux.create_index("carte_valide")
     await db.cartes_cadeaux.create_index("soldee")
 
+    # Index documents légaux agri — Phase 16
+    await db.drm_declarations.create_index([('annee', -1), ('mois', -1)], unique=True)
+    await db.drm_declarations.create_index('cloture')
+    await db.dae_documents.create_index('type_doc')
+    await db.dae_documents.create_index('statut')
+    await db.dae_documents.create_index('num_piece')
+    await db.dae_documents.create_index([('created_at', -1)])
+    await db.certificats_ab.create_index('type_certification')
+    await db.certificats_ab.create_index('client_id')
+    await db.certificats_ab.create_index('statut')
+    await db.certificats_ab.create_index('num_certificat', sparse=True)
+
     try:
         yield
     finally:
@@ -303,6 +318,9 @@ app.include_router(planning_router.router)
 
 # Modules métier — Phase 15
 app.include_router(grc_router.router)
+
+# Modules métier — Phase 16
+app.include_router(documents_legaux_router.router)
 
 
 @app.get("/api/health")
