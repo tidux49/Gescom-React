@@ -298,24 +298,15 @@ export default function LotForm({ reception }: LotFormProps) {
           </div>
         )}
 
-        {/* Onglets */}
+        {/* ── Onglets (mode édition complet) ──────────────────────── */}
         {!reception && (
-          <div className="flex gap-1 border-b">
-            {TABS.map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={[
-                  'px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px',
-                  activeTab === tab.id
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-muted-foreground hover:text-foreground',
-                ].join(' ')}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <Tabs value={activeTab} onValueChange={v => setActiveTab(v as typeof activeTab)}>
+            <TabsList className="w-full">
+              {TABS.map(tab => (
+                <TabsTrigger key={tab.id} value={tab.id}>{tab.label}</TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         )}
 
         {/* ── Onglet Identification ─────────────────────────────────── */}
