@@ -56,6 +56,9 @@ from app.routes import grc as grc_router
 # Modules métier — Phase 16
 from app.routes import documents_legaux as documents_legaux_router
 
+# Dashboard KPI
+from app.routes import dashboard as dashboard_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -321,6 +324,9 @@ app.include_router(grc_router.router)
 
 # Modules métier — Phase 16
 app.include_router(documents_legaux_router.router)
+
+# Dashboard KPI
+app.include_router(dashboard_router.router)
 
 
 @app.get("/api/health")
