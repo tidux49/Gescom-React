@@ -54,6 +54,13 @@ const NAV_PLANNING = [
   { to: '/planning/chauffeurs', label: 'Chauffeurs',     icon: Car },
 ];
 
+const NAV_GRC = [
+  { to: '/grc',                label: 'Historique GRC',   icon: MessageSquare },
+  { to: '/grc/campagnes',      label: 'Campagnes',        icon: Send },
+  { to: '/grc/fidelite',       label: 'Fidélité',         icon: Star },
+  { to: '/grc/cartes-cadeaux', label: 'Cartes cadeaux',   icon: Gift },
+];
+
 interface NavItemProps {
   to: string;
   label: string;
@@ -126,6 +133,15 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
             Planning & Livraisons
           </p>
           {NAV_PLANNING.map(item => (
+            <NavItem key={item.to} {...item} onClick={onNav} />
+          ))}
+        </div>
+
+        <div className="space-y-1">
+          <p className="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            GRC & Fidélité
+          </p>
+          {NAV_GRC.map(item => (
             <NavItem key={item.to} {...item} onClick={onNav} />
           ))}
         </div>
