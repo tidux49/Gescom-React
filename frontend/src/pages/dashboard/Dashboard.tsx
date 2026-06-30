@@ -6,9 +6,6 @@ import {
   Mail, PackageCheck, CalendarDays, Star,
   Layers, ReceiptText, ShoppingBasket, Trophy,
 } from 'lucide-react';
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
-} from 'recharts';
 import { GescomNavbar } from '@/components/GescomNavbar';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -133,91 +130,182 @@ function DernierClientWidget({
   );
 }
 
-// ─── Widget : Chiffre d'affaires bi-couleur ───────────────────────────────────
+// ─── Widget : Chiffre d'affaires bi-couleur (SVG natif) ──────────────────────
+
+function SvgGroupedBars({
+  data,
+  keys,
+  colors,
+  height = 140,
+}: {
+  data: { label: string; [k: string]: number | string }[];
+  keys: string[];
+  colors: string[];
+  height?: number;
+}) {
+  const W = 280; // viewBox width
+  const PL = 28; const PR = 4; const PT = 8; const PB = 20;
+  const chartW = W - PL - PR;
+  const chartH = height - PT - PB;
+  const maxVal = Math.max(...data.flatMap(d => keys.map(k => Number(d[k]))), 1);
+  const groupW = chartW / data.length;
+  const barW = Math.max(2, (groupW / (keys.length + 1)) - 1);
+
+  // Y-axis ticks
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(p => ({
+    v: maxVal * p,
+    y: PT + chartH * (1 - p),
+  }));
+
+  const fmt = (v: number) =>
+    v >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v));
+
+  return (
+    <svg viewBox={`0 0 ${W} ${height}`} className="w-full" style={{ height }}>
+      {/* Y grid + labels */}
+      {ticks.map(({ v, y }, i) => (
+        <g key={i}>
+          <line x1={PL} x2={W - PR} y1={y} y2={y} stroke="#e5e7eb" strokeWidth={0.5} />
+          <text x={PL - 3} y={y + 3} textAnchor="end" fontSize={8} fill="#9ca3af">
+            {fmt(v)}
+          </text>
+        </g>
+      ))}
+      {/* Bars */}
+      {data.map((d, gi) => {
+        const gx = PL + gi * groupW + groupW / (keys.length + 2);
+        return (
+          <g key={gi}>
+            {keys.map((k, ki) => {
+              const val = Number(d[k]);
+              const bh = ((val / maxVal) * chartH) || 0;
+              const bx = gx + ki * (barW + 1);
+              const by = PT + chartH - bh;
+              return (
+                <rect
+                  key={ki}
+                  x={bx}
+                  y={by}
+                  width={barW}
+                  height={bh}
+                  fill={colors[ki]}
+                  rx={1}
+                />
+              );
+            })}
+            {/* X label */}
+            <text
+              x={gx + ((keys.length - 1) * (barW + 1)) / 2}
+              y={PT + chartH + 12}
+              textAnchor="middle"
+              fontSize={8}
+              fill="#9ca3af"
+            >
+              {d.label}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 function CAWidget({ data, onRefresh }: { data: KPIData['ca_par_mois']; onRefresh: () => void }) {
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (!active || !payload?.length) return null;
-    return (
-      <div className="bg-white border border-gray-200 rounded shadow-lg px-2 py-1.5 text-[10px]">
-        <p className="font-semibold text-gray-700 mb-1">{label}</p>
-        {payload.map((p: any) => (
-          <p key={p.dataKey} style={{ color: p.color }}>
-            {p.name} :{' '}
-            {Number(p.value).toLocaleString('fr-FR', {
-              style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
-            })}
-          </p>
-        ))}
-      </div>
-    );
-  };
+  const chartData = data.map(d => ({
+    label: d.mois,
+    ca_emis: d.ca_emis,
+    ca_encaisse: d.ca_encaisse,
+  }));
 
   return (
     <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm flex flex-col">
       <WidgetHeader title="Chiffre d'affaires" onRefresh={onRefresh} />
-      <div className="p-2 flex-1">
+      <div className="px-2 pt-2 pb-1">
         {data.length === 0 ? (
-          <div className="flex items-center justify-center h-40 text-xs text-gray-400">
+          <div className="flex items-center justify-center h-36 text-xs text-gray-400">
             Aucune donnée
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={168}>
-            <BarChart data={data} barSize={6} barGap={1} margin={{ top: 4, right: 4, left: -22, bottom: 0 }}>
-              <XAxis
-                dataKey="mois"
-                tick={{ fontSize: 9, fill: '#888' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 9, fill: '#888' }}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)}
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="ca_emis" name="Émis" fill={TEAL} radius={[2, 2, 0, 0]} />
-              <Bar dataKey="ca_encaisse" name="Encaissé" fill={VIOLET} radius={[2, 2, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <>
+            <SvgGroupedBars
+              data={chartData}
+              keys={['ca_emis', 'ca_encaisse']}
+              colors={[TEAL, VIOLET]}
+              height={148}
+            />
+            {/* Légende */}
+            <div className="flex items-center gap-3 px-1 pb-1 justify-center">
+              {[{ label: 'Émis', color: TEAL }, { label: 'Encaissé', color: VIOLET }].map(l => (
+                <div key={l.label} className="flex items-center gap-1">
+                  <span className="inline-block h-2 w-3 rounded-sm" style={{ background: l.color }} />
+                  <span className="text-[9px] text-gray-500">{l.label}</span>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>
   );
 }
 
-// ─── Widget : Nombre de passages ─────────────────────────────────────────────
+// ─── Widget : Nombre de passages (SVG natif) ─────────────────────────────────
 
 function PassagesWidget({
   data, onRefresh,
 }: { data: KPIData['passages_par_jour']; onRefresh: () => void }) {
   const maxNb = Math.max(...data.map(d => d.nb), 1);
+  const W = 280; const H = 90;
+  const PL = 4; const PR = 4; const PT = 6; const PB = 16;
+  const chartW = W - PL - PR;
+  const chartH = H - PT - PB;
+  const barW = chartW / data.length - 4;
+
   return (
     <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm flex flex-col">
       <WidgetHeader title="Nombre de passages" onRefresh={onRefresh} />
-      <div className="p-2">
-        <ResponsiveContainer width="100%" height={100}>
-          <BarChart data={data} barSize={16} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
-            <XAxis
-              dataKey="jour"
-              tick={{ fontSize: 9, fill: '#888' }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis hide domain={[0, maxNb * 1.2]} />
-            <Tooltip
-              formatter={(v: number) => [v, 'passages']}
-              labelStyle={{ fontSize: 10 }}
-              contentStyle={{ fontSize: 10 }}
-            />
-            <Bar dataKey="nb" radius={[2, 2, 0, 0]}>
-              {data.map((entry, i) => (
-                <Cell key={i} fill={entry.nb === maxNb && maxNb > 0 ? VIOLET : TEAL} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+      <div className="px-2 pt-1 pb-1">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: 90 }}>
+          {data.map((d, i) => {
+            const bh = maxNb > 0 ? ((d.nb / maxNb) * chartH) || 0 : 0;
+            const bx = PL + i * (chartW / data.length) + 2;
+            const by = PT + chartH - bh;
+            const isMax = d.nb === maxNb && maxNb > 0;
+            return (
+              <g key={i}>
+                <rect
+                  x={bx}
+                  y={bh > 0 ? by : PT + chartH}
+                  width={barW}
+                  height={bh || 1}
+                  fill={isMax ? VIOLET : TEAL}
+                  rx={1}
+                />
+                <text
+                  x={bx + barW / 2}
+                  y={H - 3}
+                  textAnchor="middle"
+                  fontSize={9}
+                  fill="#9ca3af"
+                >
+                  {d.jour}
+                </text>
+                {d.nb > 0 && (
+                  <text
+                    x={bx + barW / 2}
+                    y={by - 2}
+                    textAnchor="middle"
+                    fontSize={8}
+                    fill={isMax ? VIOLET : '#6b7280'}
+                    fontWeight={isMax ? 'bold' : 'normal'}
+                  >
+                    {d.nb}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
       </div>
     </div>
   );
