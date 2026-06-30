@@ -4,7 +4,9 @@ import { ArrowLeft, Plus, Trash2, Save, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 interface Fournisseur { id: string; code: string; nom: string; delai_livraison_jours: number; }
 interface Article { id: string; code: string; designation: string; unite: string; prix_achat_ht: number; taux_tva: number; }
@@ -32,6 +34,7 @@ export default function CommandeAchatForm() {
   const [articleResults, setArticleResults] = useState<Record<number, Article[]>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState('entete');
 
   const prefFournisseurId = searchParams.get('fournisseur_id') ?? '';
   const prefFournisseurNom = searchParams.get('fournisseur_nom') ?? '';
@@ -121,22 +124,52 @@ export default function CommandeAchatForm() {
 
   const fmt = (n: number) => n.toLocaleString('fr-FR', { minimumFractionDigits: 2 });
 
+  const lignesRemplies = lignes.filter(l => l.designation.trim()).length;
+
   return (
-    <div className="container mx-auto max-w-5xl px-6 py-8 space-y-6 animate-fade-in">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/commandes-achat')}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-bold">Nouvelle commande fournisseur</h1>
-          <p className="text-sm text-muted-foreground">Bon de commande achat</p>
+    <form id="ca-form" onSubmit={handleSubmit} className="container mx-auto max-w-5xl px-6 py-6 animate-fade-in">
+
+      {/* ─── Bandeau sticky ─────────────────────────────────────── */}
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border pb-4 mb-6">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Button type="button" variant="ghost" size="icon" onClick={() => navigate('/commandes-achat')}>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div>
+              <h1 className="text-xl font-bold">Nouvelle commande fournisseur</h1>
+              <p className="text-xs text-muted-foreground">Bon de commande achat</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => navigate('/commandes-achat')}>Annuler</Button>
+            <Button type="submit" size="sm" disabled={saving} form="ca-form">
+              <Save className="h-4 w-4 mr-1" />
+              {saving ? 'Enregistrement…' : 'Créer la commande'}
+            </Button>
+          </div>
         </div>
+        {error && (
+          <div className="mt-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>
+        )}
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* En-tête */}
+      {/* ─── Onglets ─────────────────────────────────────────────── */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="w-full">
+          <TabsTrigger value="entete">Entête</TabsTrigger>
+          <TabsTrigger value="lignes">
+            Lignes de commande
+            {lignesRemplies > 0 && (
+              <Badge variant="secondary" className="ml-1.5 text-xs">{lignesRemplies}</Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
+
+        {/* ─── Tab 1 : Entête ───────────────────────────────────── */}
+        <TabsContent value="entete">
         <Card>
-          <CardHeader><CardTitle className="text-base">En-tête</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Fournisseur & dates</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -170,13 +203,15 @@ export default function CommandeAchatForm() {
             <div className="space-y-2">
               <Label htmlFor="note">Note</Label>
               <textarea id="note" value={form.note} onChange={e => setF('note', e.target.value)}
-                rows={2} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
-                placeholder="Instructions particulières…" />
+                rows={3} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
+                placeholder="Instructions particulières, référence interne…" />
             </div>
           </CardContent>
         </Card>
+        </TabsContent>
 
-        {/* Lignes */}
+        {/* ─── Tab 2 : Lignes ───────────────────────────────────── */}
+        <TabsContent value="lignes">
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -269,18 +304,9 @@ export default function CommandeAchatForm() {
           </CardContent>
         </Card>
 
-        {error && (
-          <div className="rounded-md bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">{error}</div>
-        )}
-
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => navigate('/commandes-achat')}>Annuler</Button>
-          <Button type="submit" disabled={saving}>
-            <Save className="h-4 w-4 mr-2" />
-            {saving ? 'Enregistrement…' : 'Créer la commande'}
-          </Button>
-        </div>
-      </form>
-    </div>
+        </Card>
+        </TabsContent>
+      </Tabs>
+    </form>
   );
 }
