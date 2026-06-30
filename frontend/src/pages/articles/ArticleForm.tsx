@@ -261,13 +261,13 @@ export default function ArticleForm() {
                   )}
                   {form.tarifs_speciaux.map((t, i) => (
                     <div key={i} className="grid grid-cols-3 gap-2 items-end border rounded-lg p-3">
-                      <div className="space-y-1.5"><Label>Code tarif</Label>
-                        <Input value={t.code} onChange={e => { const u = [...form.tarifs_speciaux]; u[i] = { ...u[i], code: e.target.value }; set('tarifs_speciaux', u); }} /></div>
-                      <div className="space-y-1.5"><Label>Libellé</Label>
-                        <Input value={t.libelle} onChange={e => { const u = [...form.tarifs_speciaux]; u[i] = { ...u[i], libelle: e.target.value }; set('tarifs_speciaux', u); }} /></div>
+                      <div className="space-y-1.5"><Label htmlFor={`ts-code-${i}`}>Code tarif</Label>
+                        <Input id={`ts-code-${i}`} value={t.code} onChange={e => { const u = [...form.tarifs_speciaux]; u[i] = { ...u[i], code: e.target.value }; set('tarifs_speciaux', u); }} /></div>
+                      <div className="space-y-1.5"><Label htmlFor={`ts-lib-${i}`}>Libellé</Label>
+                        <Input id={`ts-lib-${i}`} value={t.libelle} onChange={e => { const u = [...form.tarifs_speciaux]; u[i] = { ...u[i], libelle: e.target.value }; set('tarifs_speciaux', u); }} /></div>
                       <div className="flex gap-2">
-                        <div className="flex-1 space-y-1.5"><Label>Prix HT (€)</Label>
-                          <Input type="number" step="0.0001" value={t.prix_ht} onChange={e => { const u = [...form.tarifs_speciaux]; u[i] = { ...u[i], prix_ht: e.target.value }; set('tarifs_speciaux', u); }} /></div>
+                        <div className="flex-1 space-y-1.5"><Label htmlFor={`ts-prix-${i}`}>Prix HT (€)</Label>
+                          <Input id={`ts-prix-${i}`} type="number" step="0.0001" value={t.prix_ht} onChange={e => { const u = [...form.tarifs_speciaux]; u[i] = { ...u[i], prix_ht: e.target.value }; set('tarifs_speciaux', u); }} /></div>
                         <Button type="button" variant="ghost" size="icon" className="mt-auto text-destructive hover:text-destructive"
                           onClick={() => set('tarifs_speciaux', form.tarifs_speciaux.filter((_, j) => j !== i))}>
                           <Trash2 className="h-4 w-4" />
