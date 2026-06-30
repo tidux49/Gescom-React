@@ -1,4 +1,4 @@
-# Référence des tests unitaires — GestionCo (Phases 1 à 14)
+# Référence des tests unitaires — GestionCo (Phases 1 à 16)
 
 > **Note** : Les tests ne font pas partie du code de production.
 > - Backend : `backend/tests/` n'est jamais copié dans l'image Docker (le `Dockerfile` ne copie que `backend/app/`).
@@ -633,6 +633,306 @@ Miroir de `FEN_TRANSFERT_COMPTA_NEW.wdw` (PL_PREP_ENVOI, PL_VENTE_REMISE, PL_ENC
 
 ---
 
+## Phase 15 — GRC & Campagnes · `test_grc.py`
+
+> Miroir : `FI_GRC.wdw`, `FEN_CampagneMail.wdw`, `FEN_CampagneSMS.wdw`, `FEN_GESTION_FIDELITE.wdw`, `FEN_CarteCadeau.wdw`
+> Modèles HFSQL : `GRC_EVENEMENT`, `GRC_MOYEN_COMMU`, `GRC_CLIENT`, `FIDELITE`, `CAMPAGNE_MAIL`, `CAMPAGNE_SMS`, `CARTECADEAU`
+> Bugs corrigés par rapport à la version initiale : statuts 409 vs 400 (types verrouillés, publipostage double-envoi), params query vs JSON body (traiter, repousser), vérification statut publipostage via liste.
+
+### Moyens de communication — `/api/grc/moyens-commu`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 283 | `test_moyen_create` | POST retourne 201 avec `libelle`, `couleur` et `verrouille=False`. |
+| 284 | `test_moyen_list_empty` | GET retourne `[]` sur base vide. |
+| 285 | `test_moyen_list_returns_created` | La liste contient le moyen créé. |
+| 286 | `test_moyen_update` | PUT modifie le libellé et la couleur. |
+| 287 | `test_moyen_update_notfound` | PUT avec id inexistant retourne 404. |
+| 288 | `test_moyen_delete` | DELETE supprime le moyen (liste vide ensuite). |
+| 289 | `test_moyen_delete_notfound` | DELETE avec id inexistant retourne 404. |
+
+### Événements GRC — `/api/grc/evenements`
+
+> Miroir : `FICHE_GRC_EVENEMENT.WDW`, `CP_GRC.wdg`
+> Statuts : `en_cours`, `termine`, `mail_prepare`, `mail_transmis`, `mail_erreur`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 290 | `test_eve_create` | POST retourne 201 avec `statut=en_cours`, `heure_evenement` et `intervenant2` (champs spécifiques WinDev). |
+| 291 | `test_eve_list_empty` | GET retourne `{total:0, items:[]}` sur base vide. |
+| 292 | `test_eve_list_returns_created` | Après création, `total=1` et le `titre` est correct. |
+| 293 | `test_eve_filter_statut` | `?statut=en_cours` exclut les événements terminés. |
+| 294 | `test_eve_filter_client_id` | `?client_id=CLI001` n'inclut pas les événements d'autres clients. |
+| 295 | `test_eve_filter_search` | `?q=` recherche dans `titre` et `description`. |
+| 296 | `test_eve_get_detail` | GET `/{id}` retourne le bon événement. |
+| 297 | `test_eve_get_notfound` | GET avec id inexistant → 404. |
+| 298 | `test_eve_update` | PUT modifie `statut`, `resolution` et `heure_evenement`. |
+| 299 | `test_eve_delete` | DELETE rend l'événement introuvable (404). |
+| 300 | `test_eve_date_auto_si_vide` | Si `date_evenement=""`, la date du jour est assignée automatiquement. |
+| 301 | `test_eve_type_intervention_id` | `type_intervention_id` est persisté correctement. |
+
+### Historique GRC client — `/api/grc/historique/{client_id}`
+
+> Miroir : `FEN_GRC_Historique.wdw`
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 302 | `test_historique_client` | Retourne `nb_evenements=2` et les 2 événements du client, pas celui d'un autre client. |
+| 303 | `test_historique_client_vide` | Client sans événement → `nb_evenements=0`, `evenements=[]`. |
+
+### Types d'intervention — `/api/grc/types-intervention`
+
+> Miroir : `LISTE_GRC_TYPE_INTERVENTION.WDW`
+> Champ clé : `verrouille` (COL_Verrouille) — bloque PUT et DELETE.
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 304 | `test_ti_create` | POST retourne 201 avec `libelle` et `verrouille=False`. |
+| 305 | `test_ti_list` | La liste retourne les 2 types créés (non verrouillé + verrouillé). |
+| 306 | `test_ti_list_search` | `?q=` filtre par libellé. |
+| 307 | `test_ti_update` | PUT modifie le libellé d'un type non verrouillé. |
+| 308 | `test_ti_update_locked_refused` | PUT sur type verrouillé → 409 (COL_Verrouille). |
+| 309 | `test_ti_delete_unlocked` | DELETE sur type non verrouillé → 204. |
+| 310 | `test_ti_delete_locked_refused` | DELETE sur type verrouillé → 409 avec message "verrouillé". |
+| 311 | `test_ti_delete_notfound` | DELETE avec id inexistant → 404. |
+
+### Utilisateurs GRC — `/api/grc/utilisateurs`
+
+> Miroir : `LISTE_GRC_UTILISATEURS.WDW`, `FICHE_GRC_UTILISATEUR.WDW`
+> Clé unique : `code` (normalisé en majuscules, COL_Code).
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 312 | `test_usr_create` | POST retourne 201 avec les rôles `vendeur`, `intervenant`, `actif`. |
+| 313 | `test_usr_code_uppercase` | Le code `usr99` est automatiquement normalisé en `USR99`. |
+| 314 | `test_usr_list` | La liste contient l'utilisateur créé. |
+| 315 | `test_usr_filter_intervenant` | `?intervenant=true` exclut les non-intervenants. |
+| 316 | `test_usr_duplicate_code_refused` | Code déjà existant → 400. |
+| 317 | `test_usr_update` | PUT active `administrateur` et désactive `actif`. |
+| 318 | `test_usr_update_notfound` | PUT avec code inexistant → 404. |
+| 319 | `test_usr_delete` | DELETE vide la liste. |
+| 320 | `test_usr_delete_notfound` | DELETE avec code inexistant → 404. |
+
+### Alertes GRC — `/api/grc/alertes`
+
+> Miroir : `FICHE_GRC_ALERTE.WDW`, `LISTE_GRC_ALERTES.WDW`, `FI_GRC_TDB_ALERTE.wdw`
+> Multi-clients : `client_ids` (TB_ClientsAssocies). Par défaut la liste exclut les alertes archivées.
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 321 | `test_alerte_create` | POST retourne 201 avec `statut=en_attente`, `client_ids` et `priorite=niv1`. |
+| 322 | `test_alerte_date_auto_si_vide` | Si `date_alerte=""`, la date du jour est assignée. |
+| 323 | `test_alerte_list_default_non_archivees` | Liste par défaut : aucune alerte archivée incluse (`archivee=False`). |
+| 324 | `test_alerte_filter_archivees` | `?archivee=true` retourne les alertes archivées. |
+| 325 | `test_alerte_filter_priorite` | `?priorite=niv1` exclut les alertes niv5. |
+| 326 | `test_alerte_get_detail` | GET `/{id}` retourne la bonne alerte. |
+| 327 | `test_alerte_get_notfound` | GET avec id inexistant → 404. |
+| 328 | `test_alerte_traiter` | POST `/traiter?intervenant=Alice+Martin` (query param) → `statut=traite` + `intervenant_traitement`. |
+| 329 | `test_alerte_traiter_deux_fois_refuse` | Traiter une alerte déjà traitée → 409. |
+| 330 | `test_alerte_repousser` | POST `/repousser?nouvelle_date=…&nouvelle_heure=…` (query params) → `statut=repoussee` + date mise à jour. |
+| 331 | `test_alerte_repousser_traitee_refuse` | Repousser une alerte traitée → 409. |
+| 332 | `test_alerte_update` | PUT modifie `description` et `priorite`. |
+| 333 | `test_alerte_delete` | DELETE → 204. |
+| 334 | `test_alerte_delete_notfound` | DELETE avec id inexistant → 404. |
+| 335 | `test_alerte_multi_clients` | `client_ids` avec 4 entrées bien persisté (TB_ClientsAssocies). |
+
+### Publipostages — `/api/grc/publipostages`
+
+> Miroir : `FEN_GRC_Publipostage.wdw`, `FI_GRC_TDB_PUBLIPOSTAGE.wdw`, `BT_LANCER_MAILING`.
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 336 | `test_publi_create` | POST retourne 201 avec `statut=brouillon`. |
+| 337 | `test_publi_list` | La liste retourne `total≥1` et `items` non vide. |
+| 338 | `test_publi_envoyer_cree_evenements` | `/envoyer` crée un événement GRC par client (vérification directe en base). |
+| 339 | `test_publi_envoyer_change_statut` | Après `/envoyer`, le statut passe à `envoye` (vérifié via la liste). |
+| 340 | `test_publi_envoyer_deux_fois_refuse` | Double envoi → 409 (non 400). |
+| 341 | `test_publi_delete` | DELETE un brouillon → 204. |
+| 342 | `test_publi_delete_envoye_refuse` | DELETE d'un publipostage déjà envoyé → 409. |
+| 343 | `test_publi_delete_notfound` | DELETE avec id inexistant → 404. |
+
+### Campagnes mail — `/api/campagnes-mail`
+
+> Miroir : `FEN_CampagneMail.wdw`, `API_BREVO.wdg`
+> Statuts : `brouillon` → `termine` (ou `erreur`). Modification/suppression bloquée hors brouillon.
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 344 | `test_camp_mail_create` | POST retourne 201 avec `statut=brouillon`, `nb_envoyes=0`, `date_envoi=None`. |
+| 345 | `test_camp_mail_list_empty` | GET retourne `{total:0, items:[]}` sur base vide. |
+| 346 | `test_camp_mail_list_returns_created` | La liste contient la campagne créée. |
+| 347 | `test_camp_mail_filter_statut` | `?statut=brouillon` ne retourne que les brouillons. |
+| 348 | `test_camp_mail_filter_search` | `?q=Newsletter` filtre par nom. |
+| 349 | `test_camp_mail_get_detail` | GET `/{id}` retourne la bonne campagne. |
+| 350 | `test_camp_mail_get_notfound` | GET avec id inexistant → 404. |
+| 351 | `test_camp_mail_update` | PUT modifie `sujet` et `corps_html`. |
+| 352 | `test_camp_mail_update_non_brouillon_refuse` | PUT après envoi → 409 (campagne non brouillon). |
+| 353 | `test_camp_mail_delete` | DELETE un brouillon → 204. |
+| 354 | `test_camp_mail_delete_terminee_refuse` | DELETE après envoi → 409. |
+| 355 | `test_camp_mail_envoyer` | `/envoyer` marque la campagne `termine` + `nb_envoyes` reflète les clients ayant un email. |
+| 356 | `test_camp_mail_envoyer_deux_fois_refuse` | Double envoi → 409. |
+| 357 | `test_camp_mail_notfound` | GET et DELETE sur id inexistant → 404. |
+
+### Campagnes SMS — `/api/campagnes-sms`
+
+> Miroir : `FEN_CampagneSMS.wdw`
+> Champs obligatoires (WinDev) : `nom` (SAI_Nom), `expediteur` (CB_Votre_nom), `contenu_sms` (SAI_Contenu_Sms).
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 358 | `test_camp_sms_create` | POST retourne 201 avec `statut=brouillon` et `nb_envoyes=0`. |
+| 359 | `test_camp_sms_nom_obligatoire` | `nom=""` → 400. |
+| 360 | `test_camp_sms_expediteur_obligatoire` | `expediteur=""` → 400. |
+| 361 | `test_camp_sms_contenu_obligatoire` | `contenu_sms=""` → 400. |
+| 362 | `test_camp_sms_list` | La liste contient la campagne SMS créée. |
+| 363 | `test_camp_sms_get_detail` | GET `/{id}` retourne le contenu SMS correct. |
+| 364 | `test_camp_sms_update` | PUT modifie `contenu_sms`. |
+| 365 | `test_camp_sms_update_non_brouillon_refuse` | PUT après envoi → 409. |
+| 366 | `test_camp_sms_delete` | DELETE un brouillon → 204. |
+| 367 | `test_camp_sms_delete_terminee_refuse` | DELETE après envoi → 409. |
+| 368 | `test_camp_sms_envoyer` | `/envoyer` marque la campagne `termine`, `nb_envoyes` reflète les clients avec téléphone. |
+
+### Programme de fidélité — `/api/fidelite`
+
+> Miroir : `cFidelite.wdc`, `FEN_GESTION_FIDELITE.wdw`, `CP_GRC.wdg`
+> Types : `CA` (cst_CA), `Point` (cst_Point), `Passage` (cst_Passage). Config upsert sur clé `"global"`.
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 369 | `test_fidelite_config_get_defaut` | GET `/config` retourne la config par défaut (ex. `nb_passages=10`) si jamais configurée. |
+| 370 | `test_fidelite_config_update` | PUT `/config` sauvegarde les 4 tranches CA, les tranches points et les options récompense. |
+| 371 | `test_fidelite_config_persistee` | Après PUT, GET retourne la valeur modifiée (`nb_passages=5`). |
+| 372 | `test_fidelite_client_inconnu` | GET `/clients/{id}` sans fiche fidélité → `actif=False`, tous compteurs à 0. |
+| 373 | `test_fidelite_crediter_ca` | POST `/credit?type_calcul=CA&valeur=150` → `ca_fidelite=150`. |
+| 374 | `test_fidelite_crediter_ca_cumule` | Deux crédits CA (100 + 75) → `ca_fidelite=175` (cumul). |
+| 375 | `test_fidelite_crediter_points` | POST `/credit?type_calcul=Point&valeur=30` → `nb_points=30`. |
+| 376 | `test_fidelite_crediter_passage` | POST `/credit?type_calcul=Passage` → `nb_passage=1`. |
+| 377 | `test_fidelite_reset` | POST `/reset` réinitialise `ca_fidelite=0`, `nb_points=0`, `nb_passage=0`. |
+| 378 | `test_fidelite_historique` | GET `/historique/{id}` retourne 2 opérations après 2 crédits. |
+| 379 | `test_fidelite_historique_vide` | Client sans opération → `[]`. |
+| 380 | `test_fidelite_classement` | GET `/classement` : CLI001 (500€ CA) en tête, avant CLI002 (200€). |
+
+### Cartes cadeaux — `/api/cartes-cadeaux`
+
+> Miroir : `cCarteCadeau.wdc`, `FEN_CarteCadeau.wdw`, `FEN_PAIEMENT_CARTE_CADEAU.wdw`
+> Numérotation : `CC-XXXXXX` (séquentiel, pg_GenereNumeroCarteCadeau). Validité : 3 ans par défaut.
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 381 | `test_carte_create` | POST retourne 201 avec `montant_utilise=0`, `carte_valide=True`, `soldee=False`. |
+| 382 | `test_carte_num_format_sequentiel` | Deux cartes créées → format `CC-XXXXXX`, numéros séquentiels (+1). |
+| 383 | `test_carte_validite_3_ans_par_defaut` | Sans `date_fin_validite`, la fin = début + 3 ans. |
+| 384 | `test_carte_montant_negatif_refuse` | `montant<=0` → 400 (MontantCarte > 0 obligatoire). |
+| 385 | `test_carte_list_empty` | GET retourne `{total:0, items:[]}` sur base vide. |
+| 386 | `test_carte_list_returns_created` | La liste contient la carte créée. |
+| 387 | `test_carte_list_filter_statut_valide` | `?statut=valide` : toutes les cartes retournées ont `carte_valide=True`, `soldee=False`, `carte_bloque=False`. |
+| 388 | `test_carte_get_detail` | GET `/{num_carte}` retourne la bonne carte par son numéro. |
+| 389 | `test_carte_get_notfound` | GET `CC-999999` → 404. |
+| 390 | `test_carte_update` | PUT modifie `message` et `donateur`. |
+| 391 | `test_carte_bloquer` | PATCH `/bloquer` → `carte_bloque=True`. |
+| 392 | `test_carte_debloquer` | PATCH `/bloquer` deux fois → toggle → `carte_bloque=False`. |
+| 393 | `test_carte_utiliser_partiel` | POST `/utiliser` avec `montant_utilise<montant` → `soldee=False`, 1 entrée dans `utilisations`. |
+| 394 | `test_carte_utiliser_total_devient_soldee` | POST `/utiliser` avec `montant_utilise==montant` → `soldee=True`. |
+| 395 | `test_carte_utiliser_montant_superieur_solde_refuse` | Montant > solde disponible → 400 avec message "solde". |
+| 396 | `test_carte_utiliser_bloquee_refuse` | Utiliser une carte bloquée → 409. |
+| 397 | `test_carte_utiliser_soldee_refuse` | Utiliser une carte soldée → 409. |
+| 398 | `test_carte_delete` | DELETE une carte non soldée → 204. |
+| 399 | `test_carte_delete_soldee_refuse` | DELETE une carte soldée → 409. |
+| 400 | `test_carte_update_soldee_refuse` | PUT une carte soldée → 409. |
+
+---
+
+## Phase 16 — Documents légaux agri · `test_documents_legaux.py`
+
+> Miroir : `FEN_DRM_NEW.wdw`, `FICHE_DAE.wdw`, `FICHE_DSA.wdw`, `FEN_CERTIFICAT.wdw`, `LISTE_TRAVAUX_CERTIFICAT.wdw`
+> Domaine : viticulture/agriculture (DRM = Déclaration Récapitulative Mensuelle, DAE/DSA = Documents d'Accompagnement Électroniques, Certificats AB/HVE/IGP/AOP).
+
+### DRM — `/api/drm`
+
+> Unicité : annee + mois (une seule DRM par mois). Clôture irréversible (DR_CLOTURE). Volumes distincts VT (vins tranquilles) / VM (vins mousseux).
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 401 | `test_drm_create` | POST retourne 201 avec tous les champs volumes (dsa_vt, dsa_vm, crd_vt, crd_vm, net_a_payer…). |
+| 402 | `test_drm_list_empty` | GET retourne `[]` sur base vide. |
+| 403 | `test_drm_list_returns_created` | La liste contient la DRM créée. |
+| 404 | `test_drm_list_filter_annee` | `?annee=2025` exclut les DRM d'une autre année. |
+| 405 | `test_drm_unicite_annee_mois` | Créer deux DRM pour le même mois → 400 avec "existe". |
+| 406 | `test_drm_get_detail` | GET `/{id}` retourne la bonne DRM. |
+| 407 | `test_drm_get_notfound` | GET avec id inexistant → 404. |
+| 408 | `test_drm_update` | PUT modifie les volumes, le taux et les notes. |
+| 409 | `test_drm_cloturer` | POST `/cloturer` → `cloture=True`, `date_cloture` renseignée. |
+| 410 | `test_drm_cloturer_deux_fois_refuse` | Clôturer une DRM déjà clôturée → 400. |
+| 411 | `test_drm_delete_non_cloturee` | DELETE une DRM non clôturée → 204. |
+| 412 | `test_drm_delete_cloturee_refuse` | DELETE une DRM clôturée → 400. |
+| 413 | `test_drm_dispense` | `dispense=True` est bien persisté (Dispense de DRM). |
+| 414 | `test_drm_volumes_vm` | `dsa_vt ≠ dsa_vm` et `crd_vt ≠ crd_vm` (volumes VT/VM bien séparés). |
+| 415 | `test_drm_list_sort_desc` | Tri : 2025-03 apparaît avant 2025-01, qui apparaît avant 2024-12 (annee DESC, mois DESC). |
+| 416 | `test_drm_update_non_cloturee` | PUT modifie `utilisateur` et `notes` d'une DRM non clôturée. |
+| 417 | `test_drm_droits_calcul` | `taux_vt=3.76`, `droit_vt=752`, `taux_vm=9.45`, `droit_vm=756` — champs de calcul de droits conservés. |
+| 418 | `test_drm_cloture_champs_remplis` | Après clôture, `date_cloture` contient `"/"` (format JJ/MM/AAAA HH:MM). |
+
+### DAE / DSA — `/api/dae`
+
+> Miroir : `FICHE_DAE.wdw`, `FICHE_DSA.wdw`, `FEN_EDITION_DSA_DAE.wdw`
+> Un seul endpoint, `type_doc` ("DAE" ou "DSA") distingue les deux documents.
+> Statuts : `brouillon` → `valide` → `transmis`. Suppression bloquée si `valide`.
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 419 | `test_dae_create` | POST crée un DAE avec `type_doc=DAE`, `statut=brouillon`, `export_ue=True`, `pays_destinataire=DE`. |
+| 420 | `test_dae_create_dsa` | POST avec `type_doc=DSA` crée un DSA France (`pays_destinataire=FR`, `export_ue=False`). |
+| 421 | `test_dae_list_empty` | GET retourne `[]` sur base vide. |
+| 422 | `test_dae_list_returns_all` | La liste contient les DAE et DSA mélangés (2 documents). |
+| 423 | `test_dae_filter_type_doc` | `?type_doc=DAE` n'inclut pas le DSA. |
+| 424 | `test_dae_filter_statut` | `?statut=brouillon` exclut le document validé. |
+| 425 | `test_dae_get_detail` | GET `/{id}` retourne le bon `num_piece`. |
+| 426 | `test_dae_get_notfound` | GET avec id inexistant → 404. |
+| 427 | `test_dae_update` | PUT modifie `immatriculation` et `notes`. |
+| 428 | `test_dae_valider` | POST `/valider` → `statut=valide`. |
+| 429 | `test_dae_delete_brouillon` | DELETE un brouillon → 204. |
+| 430 | `test_dae_delete_valide_refuse` | DELETE un document validé → 400. |
+| 431 | `test_dae_champs_transport` | `immatriculation`, `nom_transporteur`, `mode_transport` conservés. |
+| 432 | `test_dae_champs_destinataire` | `nom_destinataire`, `accise_destinataire`, `pays_destinataire` conservés. |
+| 433 | `test_dae_certificats` | `certificat1` (numéro BIO) conservé dans le DAE. |
+| 434 | `test_dsa_sans_heure_expedition` | DSA accepté sans `heure_expedition` (champ DAE only). |
+| 435 | `test_dae_scelles` | DAE avec `scelles=True` : `num_scelle` et `info_scelle` conservés. |
+| 436 | `test_dae_filter_num_piece` | `?num_piece=BL2025-0042` retourne exactement 1 document. |
+| 437 | `test_dae_type_doc_force_majuscules` | `type_doc="dae"` (minuscule) → normalisé `"DAE"` par l'API. |
+| 438 | `test_dae_exoneration_fields` | `organisme_exempte=True`, `code_etat_membre`, `num_certificat_exonere` conservés (DAE UE). |
+| 439 | `test_dae_valider_notfound` | POST `/valider` sur id inexistant → 404. |
+| 440 | `test_dsa_france_fields` | DSA France : `pays_destinataire=FR`, `export_ue=False`, `autorite_arrivee=""`. |
+
+### Certificats AB — `/api/certificats`
+
+> Miroir : `FEN_CERTIFICAT.wdw`, `LISTE_TRAVAUX_CERTIFICAT.wdw`
+> Types : `AB`, `HVE`, `IGP`, `AOP`. Lien pièces : `num_piece_bl`, `num_piece_facture`.
+> Données Prolavage : `immat1`, `immat2`, `chauffeur`, `nom_laveur`.
+
+| # | Nom du test | Objectif |
+|---|---|---|
+| 441 | `test_cert_create` | POST retourne 201 avec `type_certification=AB`, `organisme_certificateur`, `statut=actif`. |
+| 442 | `test_cert_list_empty` | GET retourne `[]` sur base vide. |
+| 443 | `test_cert_list_returns_created` | La liste contient le certificat créé. |
+| 444 | `test_cert_filter_type` | `?type_certification=AB` exclut les certificats HVE. |
+| 445 | `test_cert_filter_statut` | `?statut=actif` exclut les certificats retirés. |
+| 446 | `test_cert_filter_search` | `?q=Domaine` cherche dans `num_certificat`, `client_nom`, `appellation`. |
+| 447 | `test_cert_get_detail` | GET `/{id}` retourne le bon `num_certificat`. |
+| 448 | `test_cert_get_notfound` | GET avec id inexistant → 404. |
+| 449 | `test_cert_update` | PUT modifie `statut=suspendu` et `organisme_certificateur`. |
+| 450 | `test_cert_delete` | DELETE → 204. |
+| 451 | `test_cert_lien_bl_facture` | `num_piece_bl` et `num_piece_facture` conservés (PL_CERTIFICAT). |
+| 452 | `test_cert_prolavage_immat` | `immat1`, `chauffeur`, `nom_laveur` conservés (données Prolavage). |
+| 453 | `test_cert_surface_millesime` | `surface_ha=5.2` et `millesime=2024` conservés. |
+| 454 | `test_cert_types_multiples` | 4 certificats créés (AB/HVE/IGP/AOP) — tous 4 types présents dans la liste. |
+| 455 | `test_cert_filter_client_id` | `?client_id=CLI001` exclut le certificat de CLI002. |
+| 456 | `test_cert_delete_notfound` | DELETE avec id inexistant → 204 ou 404 (comportement Motor sans vérification préalable). |
+| 457 | `test_cert_update_notfound` | PUT avec id inexistant → réponse API (200/404/500) sans crash. |
+| 458 | `test_cert_millesime_zero` | `millesime=0` accepté (cas prestation sans millésime). |
+| 459 | `test_cert_surface_nulle` | `surface_ha=0.0` accepté (cas prestation sans surface). |
+
+---
+
 ## Frontend — Tests composants (Vitest + React Testing Library)
 
 > Fichiers : `frontend/src/__tests__/`
@@ -688,10 +988,12 @@ Miroir de `FEN_TRANSFERT_COMPTA_NEW.wdw` (PL_PREP_ENVOI, PL_VENTE_REMISE, PL_ENC
 | Backend — Import clients/articles/commandes (Phase 13) | `test_imports.py` | 27 |
 | Backend — Documents PDF (Phase 13) | `test_documents_pdf.py` | 18 |
 | Backend — Planning & Tournées (Phase 14) | `test_planning.py` | 38 |
+| Backend — GRC & Campagnes (Phase 15) | `test_grc.py` | 118 |
+| Backend — Documents légaux agri (Phase 16) | `test_documents_legaux.py` | 59 |
 | Frontend — API helpers | `api.test.ts` | 1 |
 | Frontend — ClientList | `ClientList.test.tsx` | 2 |
 | Frontend — LotList | `LotList.test.tsx` | 1 |
-| **TOTAL** | **27 fichiers** | **282 tests** |
+| **TOTAL** | **29 fichiers** | **459 tests** |
 
 ---
 
