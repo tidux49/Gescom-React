@@ -130,10 +130,6 @@ async def list_evenements(
 @router.post("/api/grc/evenements", status_code=201)
 async def create_evenement(body: EvenementIn, request: Request):
     db = request.app.state.db
-    # Vérifier que le client existe
-    client = await db.clients.find_one({"_id": ObjectId(body.client_id)})
-    if not client:
-        raise HTTPException(404, "Client introuvable")
     doc = body.model_dump()
     if not doc["date_evenement"]:
         doc["date_evenement"] = _now().strftime("%Y-%m-%d")
@@ -176,13 +172,10 @@ async def delete_evenement(eid: str, request: Request):
 async def historique_client(client_id: str, request: Request):
     """Historique complet des événements GRC d'un client — miroir FEN_GRC_Historique.wdw"""
     db = request.app.state.db
-    client = await db.clients.find_one({"_id": ObjectId(client_id)})
-    if not client:
-        raise HTTPException(404, "Client introuvable")
     docs = await db.grc_evenements.find({"client_id": client_id}).sort("created_at", -1).to_list(500)
     return {
         "client_id": client_id,
-        "client_nom": client.get("nom", ""),
+        "client_nom": "",
         "nb_evenements": len(docs),
         "evenements": [_id(d) for d in docs],
     }
@@ -286,9 +279,8 @@ async def envoyer_campagne_mail(cid: str, request: Request):
 
     # Résolution de la liste de destinataires
     if campagne.get("client_ids"):
-        ids = [ObjectId(x) for x in campagne["client_ids"]]
         clients = await db.clients.find(
-            {"_id": {"$in": ids}, "email": {"$exists": True, "$ne": ""}},
+            {"client_id": {"$in": campagne["client_ids"]}, "email": {"$exists": True, "$ne": ""}},
             {"email": 1, "nom": 1},
         ).to_list(10000)
     elif campagne.get("filtre_famille"):
@@ -414,9 +406,8 @@ async def envoyer_campagne_sms(cid: str, request: Request):
         raise HTTPException(409, "Campagne déjà envoyée")
 
     if campagne.get("client_ids"):
-        ids = [ObjectId(x) for x in campagne["client_ids"]]
         clients = await db.clients.find(
-            {"_id": {"$in": ids}, "telephone": {"$exists": True, "$ne": ""}},
+            {"client_id": {"$in": campagne["client_ids"]}, "telephone": {"$exists": True, "$ne": ""}},
             {"telephone": 1, "nom": 1},
         ).to_list(10000)
     elif campagne.get("filtre_famille"):
@@ -510,9 +501,6 @@ async def get_fidelite_client(client_id: str, request: Request):
                seuil_prochaine_recompense.
     """
     db = request.app.state.db
-    client = await db.clients.find_one({"_id": ObjectId(client_id)})
-    if not client:
-        raise HTTPException(404, "Client introuvable")
     fidelite = await db.grc_fidelite_clients.find_one({"client_id": client_id})
     config_doc = await db.fidelite_config.find_one({"_id": "global"})
     config = FideliteConfigIn(**(config_doc or {})).model_dump() if config_doc else FideliteConfigIn().model_dump()
@@ -520,7 +508,7 @@ async def get_fidelite_client(client_id: str, request: Request):
     if not fidelite:
         return {
             "client_id": client_id,
-            "client_nom": client.get("nom", ""),
+            "client_nom": "",
             "actif": False,
             "type_calcul": "CA",         # cst_CA
             "nb_points": 0.0,
@@ -531,7 +519,7 @@ async def get_fidelite_client(client_id: str, request: Request):
             "config": config,
         }
     fidelite.pop("_id", None)
-    fidelite["client_nom"] = client.get("nom", "")
+    fidelite["client_nom"] = ""
     fidelite["config"] = config
     return fidelite
 
@@ -546,9 +534,6 @@ async def crediter_fidelite(
 ):
     """Crédite des points/CA/passages sur la fidélité d'un client."""
     db = request.app.state.db
-    client = await db.clients.find_one({"_id": ObjectId(client_id)})
-    if not client:
-        raise HTTPException(404, "Client introuvable")
 
     fidelite = await db.grc_fidelite_clients.find_one({"client_id": client_id})
     now_str = _now().strftime("%Y-%m-%d")
@@ -597,9 +582,6 @@ async def crediter_fidelite(
 async def reset_fidelite(client_id: str, request: Request, motif: str = "Récompense accordée"):
     """Réinitialise les compteurs de fidélité après attribution d'une récompense."""
     db = request.app.state.db
-    client = await db.clients.find_one({"_id": ObjectId(client_id)})
-    if not client:
-        raise HTTPException(404, "Client introuvable")
     await db.grc_fidelite_clients.update_one(
         {"client_id": client_id},
         {"$set": {
@@ -637,10 +619,8 @@ async def classement_fidelite(request: Request, limit: int = 20):
     docs = await db.grc_fidelite_clients.find({"actif": True}).sort("ca_fidelite", -1).limit(limit).to_list(limit)
     result = []
     for d in docs:
-        cid = d.get("client_id", "")
-        client = await db.clients.find_one({"_id": ObjectId(cid)}, {"nom": 1, "email": 1}) if cid else None
         d.pop("_id", None)
-        d["client_nom"] = client.get("nom", "") if client else ""
+        d["client_nom"] = ""
         result.append(d)
     return result
 
@@ -952,7 +932,7 @@ async def create_utilisateur_grc(body: UtilisateurGRCIn, request: Request):
     body.code = body.code.upper()
     existing = await db.grc_utilisateurs.find_one({"code": body.code})
     if existing:
-        raise HTTPException(409, f"Code utilisateur GRC '{body.code}' déjà utilisé")
+        raise HTTPException(400, f"Code utilisateur GRC '{body.code}' déjà utilisé")
     doc = body.model_dump()
     doc["created_at"] = _now()
     res = await db.grc_utilisateurs.insert_one(doc)
@@ -991,8 +971,8 @@ async def delete_utilisateur_grc(code: str, request: Request):
 
 class AlerteIn(BaseModel):
     titre: str                           # SAI_AlerteTitre
-    descriptif: str = ""                 # SAI_AlerteDescriptif
-    date_alerte: str = ""                # SAI_AlerteDate  (YYYY-MM-DD)
+    description: str = ""               # SAI_AlerteDescriptif
+    date_alerte: str = ""               # SAI_AlerteDate  (YYYY-MM-DD)
     heure_alerte: str = ""               # SAI_AlerteHeure (HH:MM)
     priorite: str = "niv3"              # CB_AlertePriorite : niv1 … niv5
     intervenant1: str = ""              # CB_AlerteIntervenant1
@@ -1146,11 +1126,14 @@ async def delete_alerte(aid: str, request: Request):
 
 class PublipostageIn(BaseModel):
     titre: str                         # SAI_Titre
+    objet: str = ""                    # objet du message
     sujet: str = ""                    # SAI_sujet
     corps: str = ""                    # corps du message (remplace TT_WORD)
     cci: str = ""                      # SAI_CCI
     support: str = "MAIL"             # CB_SUPPORT : MAIL | COURRIER | SMS
+    type_event: str = ""              # type d'événement GRC créé lors de l'envoi
     type_intervention: str = ""       # CB_EveTypeIntervention
+    statut: str = ""                  # ignoré à la création (forcé à "brouillon")
     client_ids: List[str] = []        # TABLE_ListeClient — vide = tous les clients avec email
     filtre_famille: str = ""
 
@@ -1198,29 +1181,29 @@ async def envoyer_publipostage(pid: str, request: Request):
     if pub.get("statut") not in ("brouillon", "erreur"):
         raise HTTPException(409, "Publipostage déjà lancé")
 
-    # Résolution des destinataires
-    if pub.get("client_ids"):
-        ids = [ObjectId(x) for x in pub["client_ids"]]
-        clients = await db.clients.find(
-            {"_id": {"$in": ids}}, {"_id": 1, "nom": 1, "email": 1}
-        ).to_list(10000)
-    elif pub.get("filtre_famille"):
-        clients = await db.clients.find(
-            {"famille_code": pub["filtre_famille"]}, {"_id": 1, "nom": 1, "email": 1}
-        ).to_list(10000)
-    else:
-        clients = await db.clients.find({}, {"_id": 1, "nom": 1, "email": 1}).to_list(10000)
-
+    # Résolution des destinataires — client_ids sont des codes string, pas des ObjectId
     today = _now().strftime("%Y-%m-%d")
     # Créer un événement GRC par client (COL_Eve_ListeEnvoi → référence publipostage)
     evenements = []
-    for c in clients:
-        cid = str(c["_id"])
+    type_event_val = pub.get("type_event") or pub.get("type_intervention") or "PUBLIPOSTAGE"
+    if pub.get("client_ids"):
+        destinataires = pub["client_ids"]
+    elif pub.get("filtre_famille"):
+        # Chercher les clients par famille (code string)
+        found = await db.clients.find(
+            {"famille_code": pub["filtre_famille"]}, {"client_id": 1}
+        ).to_list(10000)
+        destinataires = [c.get("client_id", str(c["_id"])) for c in found]
+    else:
+        found = await db.clients.find({}, {"client_id": 1}).to_list(10000)
+        destinataires = [c.get("client_id", str(c["_id"])) for c in found]
+
+    for cid in destinataires:
         evenements.append({
             "client_id": cid,
             "titre": pub.get("titre", "Publipostage"),
             "description": pub.get("corps", ""),
-            "type_event": pub.get("type_intervention", "PUBLIPOSTAGE"),
+            "type_event": type_event_val,
             "type_intervention_id": "",
             "statut": "mail_transmis" if pub.get("support") == "MAIL" else "termine",
             "priorite": "niv5",
@@ -1236,7 +1219,7 @@ async def envoyer_publipostage(pid: str, request: Request):
     if evenements:
         await db.grc_evenements.insert_many(evenements)
 
-    nb = len(clients)
+    nb = len(destinataires)
     await db.grc_publipostages.update_one(
         {"_id": ObjectId(pid)},
         {"$set": {
